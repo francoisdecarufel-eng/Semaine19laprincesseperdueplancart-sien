@@ -1,0 +1,4824 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Queste Cardinale — Édition Royale 16 bits</title>
+  <style>
+    /* =====================================================================
+       DIRECTION ARTISTIQUE RÉTRO 16 BITS (SNES / A LINK TO THE PAST)
+       Palette chaleureuse, bordures doubles blanches, rendu pixel net,
+       adaptée aussi bien aux téléphones qu'aux tablettes et ordinateurs.
+       ===================================================================== */
+    :root {
+      --bg-outer: #0d1221;
+      --bg-panel: #161f33;
+      --bg-panel-dark: #0f1626;
+      --border-light: #f4f7ff;
+      --border-mid: #7d91ba;
+      --gold: #ffd454;
+      --gold-soft: #fff2b2;
+      --gold-dark: #b37a12;
+      --emerald: #4fd675;
+      --crimson: #e8445a;
+      --sky: #5cc8ff;
+      --text-main: #f5f8ff;
+      --text-muted: #9eb0d1;
+      --font-retro: "Courier New", "Lucida Console", ui-monospace, SFMono-Regular, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background:
+        radial-gradient(circle at 20% 10%, rgba(72, 110, 194, 0.24) 0%, transparent 45%),
+        radial-gradient(circle at 80% 85%, rgba(255, 196, 84, 0.14) 0%, transparent 42%),
+        linear-gradient(180deg, #0b101e 0%, #141c31 55%, #0c1222 100%);
+      color: var(--text-main);
+      font-family: var(--font-retro);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 10px 8px 20px;
+    }
+
+    .game-shell {
+      width: 100%;
+      max-width: 700px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* ---------------- HUD SUPÉRIEUR ---------------- */
+    .hud-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: linear-gradient(180deg, #1d2945 0%, #11192b 100%);
+      border: 2.5px solid var(--border-light);
+      box-shadow: inset 0 0 0 2px #36476d, 0 5px 16px rgba(0, 0, 0, 0.48);
+      border-radius: 12px;
+      padding: 7px 11px;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .hud-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+    }
+
+    .hud-label {
+      color: var(--text-muted);
+      font-size: 10.5px;
+      text-transform: uppercase;
+    }
+
+    .hud-value {
+      color: #ffffff;
+      font-size: 14px;
+      text-shadow: 0 1px 0 #000;
+    }
+
+    /* Pastille dorée affichant la coordonnée recherchée en grand */
+    .hud-target-pill {
+      padding: 3px 11px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255, 212, 84, 0.3) 0%, rgba(184, 126, 20, 0.24) 100%);
+      border: 2px solid var(--gold);
+      box-shadow: 0 0 12px rgba(255, 212, 84, 0.35);
+      animation: targetPillGlow 2.2s ease-in-out infinite;
+    }
+
+    .hud-target-pill .hud-label {
+      color: #ffe99e;
+      font-size: 11px;
+    }
+
+    .hud-target-pill .hud-value {
+      color: #fff8d1;
+      font-size: 17px;
+      letter-spacing: 0.9px;
+    }
+
+    @keyframes targetPillGlow {
+      0%, 100% { box-shadow: 0 0 6px rgba(255, 212, 84, 0.22); }
+      50% { box-shadow: 0 0 14px rgba(255, 212, 84, 0.62); }
+    }
+
+    .hearts-row {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .heart-icon {
+      width: 17px;
+      height: 17px;
+      filter: drop-shadow(0 1px 0 #000);
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    .heart-icon.empty {
+      opacity: 0.28;
+      transform: scale(0.9);
+    }
+
+    /* Mini-boussole cardinale interactive */
+    .compass-wrap {
+      position: relative;
+      width: 48px;
+      height: 48px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #2b3b5e 0%, #101727 80%);
+      border: 2px solid var(--gold);
+      box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.65), 0 0 10px rgba(255, 212, 84, 0.18);
+    }
+
+    .compass-dir {
+      position: absolute;
+      font-size: 10px;
+      font-weight: 900;
+      color: #d6e1f5;
+      line-height: 1;
+      padding: 1px 3px;
+      border-radius: 4px;
+      transition: all 0.16s ease;
+      text-shadow: 0 1px 0 #000;
+    }
+
+    .compass-n { top: 2px; left: 50%; transform: translateX(-50%); color: #ff8e88; }
+    .compass-s { bottom: 2px; left: 50%; transform: translateX(-50%); }
+    .compass-e { right: 2px; top: 50%; transform: translateY(-50%); }
+    .compass-o { left: 2px; top: 50%; transform: translateY(-50%); }
+
+    .compass-center {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 14px;
+      height: 14px;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    .compass-dir.blink {
+      color: #1f1400 !important;
+      background: #ffe05c;
+      box-shadow: 0 0 12px #ffd454;
+      animation: compassFlash 0.42s ease-in-out infinite alternate;
+    }
+
+    @keyframes compassFlash {
+      0% { transform: translate(-50%, 0) scale(1); filter: brightness(1); }
+      100% { transform: translate(-50%, 0) scale(1.22); filter: brightness(1.3); }
+    }
+
+    .compass-e.blink, .compass-o.blink {
+      animation: compassFlashH 0.42s ease-in-out infinite alternate;
+    }
+
+    @keyframes compassFlashH {
+      0% { transform: translate(0, -50%) scale(1); filter: brightness(1); }
+      100% { transform: translate(0, -50%) scale(1.22); filter: brightness(1.3); }
+    }
+
+    /* Boutons son / musique */
+    .audio-btns {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: linear-gradient(180deg, #27375c 0%, #162038 100%);
+      border: 1.5px solid #96a9cf;
+      color: var(--text-main);
+      cursor: pointer;
+      box-shadow: 0 3px 0 #0a0f1c;
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .icon-btn:hover { filter: brightness(1.15); }
+    .icon-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #0a0f1c; }
+    .icon-btn.muted { opacity: 0.48; border-color: #5b6b8d; }
+    .icon-btn svg { width: 17px; height: 17px; }
+
+    /* ---------------- BARRE D'INVENTAIRE ---------------- */
+    .inventory-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: linear-gradient(180deg, #162038 0%, #0e1526 100%);
+      border: 2px solid #5a6f99;
+      border-radius: 11px;
+      padding: 6px 10px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.36);
+    }
+
+    .inv-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .inv-label {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      color: #9db2d9;
+      text-transform: uppercase;
+    }
+
+    .inv-gold {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 212, 84, 0.14);
+      border: 1px solid rgba(255, 212, 84, 0.55);
+      color: #ffe88f;
+      font-weight: 900;
+      font-size: 12.5px;
+    }
+
+    .inv-slot {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(9, 13, 24, 0.72);
+      border: 1.5px solid #3c4d73;
+      position: relative;
+      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .inv-slot svg {
+      width: 18px;
+      height: 18px;
+      opacity: 0.2;
+      filter: grayscale(1);
+      transition: opacity 0.25s ease, filter 0.25s ease;
+    }
+
+    .inv-slot.owned {
+      border-color: var(--gold);
+      background: rgba(255, 212, 84, 0.15);
+      box-shadow: 0 0 8px rgba(255, 212, 84, 0.35);
+      animation: slotPop 0.45s ease;
+    }
+
+    .inv-slot.owned svg {
+      opacity: 1;
+      filter: none;
+    }
+
+    @keyframes slotPop {
+      0% { transform: scale(0.75); }
+      55% { transform: scale(1.24); }
+      100% { transform: scale(1); }
+    }
+
+    /* ---------------- ÉCRAN DU JEU ---------------- */
+    .screen-frame {
+      background: linear-gradient(180deg, #1b2742 0%, #101729 100%);
+      border: 3px solid var(--border-light);
+      box-shadow: inset 0 0 0 2px #3c4f78, 0 8px 24px rgba(0, 0, 0, 0.55);
+      border-radius: 14px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .zone-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 2px 6px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--gold-soft);
+      letter-spacing: 0.4px;
+    }
+
+    .zone-banner-right {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .zone-target-tag {
+      color: #fff4b8;
+      background: rgba(255, 212, 84, 0.18);
+      border: 1px solid rgba(255, 212, 84, 0.72);
+      border-radius: 999px;
+      padding: 1px 8px;
+      font-size: 10.5px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+    }
+
+    .zone-banner-sub {
+      color: #a6bcde;
+      font-size: 10.5px;
+    }
+
+    /* Grand bandeau mettant en valeur la coordonnée cartésienne cible */
+    .target-hero-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 6px 12px;
+      background: linear-gradient(180deg, rgba(255, 212, 84, 0.22) 0%, rgba(145, 92, 10, 0.28) 100%);
+      border: 2.5px solid var(--gold);
+      border-radius: 10px;
+      padding: 5px 14px;
+      box-shadow: inset 0 0 10px rgba(255, 212, 84, 0.16), 0 0 14px rgba(255, 212, 84, 0.22);
+    }
+
+    .target-hero-bar.hidden {
+      display: none;
+    }
+
+    .target-hero-label {
+      font-size: clamp(11px, 2.5vw, 13px);
+      font-weight: 900;
+      color: #ffe89e;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .target-hero-coord {
+      font-size: clamp(24px, 6vw, 34px);
+      line-height: 1.05;
+      font-weight: 900;
+      color: #fffbe0;
+      letter-spacing: 1.6px;
+      text-shadow: 0 2px 0 #5e3800, 0 0 14px rgba(255, 212, 84, 0.6);
+    }
+
+    .canvas-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 276 / 226;
+      border-radius: 9px;
+      overflow: hidden;
+      background: #0a0f1c;
+      border: 2px solid #4d628f;
+      touch-action: none;
+      user-select: none;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: -moz-crisp-edges;
+      image-rendering: -webkit-crisp-edges;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    /* Superpositions (Titre, Victoire, Cinématique Pixar, Calcul mental) */
+    .overlay-screen {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      text-align: center;
+      z-index: 20;
+      overflow-y: auto;
+    }
+
+    .overlay-screen.hidden {
+      display: none !important;
+    }
+
+    /* Écran titre rétro */
+    .title-overlay {
+      background: linear-gradient(180deg, rgba(10, 15, 30, 0.42) 0%, rgba(10, 15, 30, 0.72) 100%);
+      justify-content: space-between;
+      padding: 20px 14px 18px;
+      gap: 10px;
+    }
+
+    .title-badge {
+      display: inline-block;
+      background: rgba(255, 212, 84, 0.18);
+      border: 1.5px solid var(--gold);
+      color: var(--gold-soft);
+      border-radius: 999px;
+      padding: 3px 12px;
+      font-size: clamp(9px, 2.2vw, 11px);
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .game-title {
+      font-size: clamp(24px, 6.2vw, 44px);
+      line-height: 1.05;
+      font-weight: 900;
+      color: #ffe878;
+      text-shadow: 0 3px 0 #8a4b00, 0 5px 0 #261400, 0 0 22px rgba(255, 212, 84, 0.45);
+      letter-spacing: 1.5px;
+    }
+
+    .game-subtitle {
+      margin-top: 8px;
+      font-size: clamp(9.5px, 2.3vw, 12.5px);
+      color: #eef3ff;
+      font-weight: 700;
+      text-shadow: 0 2px 3px rgba(0, 0, 0, 0.9);
+    }
+
+    .press-start-btn {
+      padding: 12px 30px;
+      border-radius: 999px;
+      border: 3px solid #fff8d1;
+      background: linear-gradient(180deg, #ffda5e 0%, #e0911b 100%);
+      color: #2b1800;
+      font-family: var(--font-retro);
+      font-size: clamp(14px, 3.4vw, 18px);
+      font-weight: 900;
+      letter-spacing: 1.6px;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #7a4200, 0 10px 24px rgba(0, 0, 0, 0.52);
+      animation: startPulse 1.4s ease-in-out infinite;
+    }
+
+    .press-start-btn:hover { filter: brightness(1.08); }
+    .press-start-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #7a4200; }
+
+    @keyframes startPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+
+    /* Cinématique style Pixar */
+    .cutscene-overlay {
+      padding: 0;
+      background: #080c17;
+      z-index: 30;
+      overflow: hidden;
+    }
+
+    #pixarCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+    }
+
+    .cutscene-caption-bar {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: 10px;
+      background: rgba(8, 12, 24, 0.86);
+      border: 2px solid rgba(255, 212, 84, 0.8);
+      border-radius: 10px;
+      padding: 7px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+    }
+
+    .cutscene-caption {
+      font-size: clamp(10.5px, 2.3vw, 13px);
+      color: #fff8de;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    .cutscene-skip-btn {
+      flex-shrink: 0;
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 1.5px solid #ffd454;
+      background: rgba(255, 212, 84, 0.22);
+      color: #fff4b8;
+      font-family: var(--font-retro);
+      font-size: 11px;
+      font-weight: 900;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .cutscene-skip-btn:hover { background: rgba(255, 212, 84, 0.36); }
+
+    /* Énigme de calcul mental (Portes du labyrinthe) */
+    .math-overlay {
+      background: rgba(7, 11, 22, 0.86);
+      backdrop-filter: blur(2px);
+      z-index: 25;
+    }
+
+    .math-card {
+      width: 100%;
+      max-width: 440px;
+      background: linear-gradient(180deg, #1d2b4c 0%, #10182b 100%);
+      border: 3px solid var(--gold);
+      border-radius: 14px;
+      padding: 14px 14px 12px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .math-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .math-badge {
+      font-size: 11px;
+      font-weight: 900;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(255, 212, 84, 0.18);
+      border: 1px solid var(--gold);
+      color: var(--gold-soft);
+      text-transform: uppercase;
+    }
+
+    .math-step {
+      font-size: 11px;
+      font-weight: 800;
+      color: #b7c8ea;
+    }
+
+    .math-equation {
+      font-size: clamp(22px, 5.5vw, 32px);
+      font-weight: 900;
+      color: #fff6c2;
+      background: rgba(9, 13, 24, 0.72);
+      border: 2px solid #485e8c;
+      border-radius: 10px;
+      padding: 10px;
+      letter-spacing: 1px;
+      text-shadow: 0 2px 0 #000;
+    }
+
+    .math-feedback {
+      min-height: 28px;
+      font-size: clamp(10.5px, 2.3vw, 12px);
+      color: #d6e4ff;
+      line-height: 1.35;
+      font-weight: 700;
+    }
+
+    .math-feedback.ok { color: #7df09c; }
+    .math-feedback.err { color: #ffba7a; }
+
+    .math-choices {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .math-choice-btn {
+      padding: 10px 8px;
+      border-radius: 10px;
+      border: 2px solid #96b0e0;
+      background: linear-gradient(180deg, #2a3e6b 0%, #192645 100%);
+      color: #fff;
+      font-family: var(--font-retro);
+      font-size: 18px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #0c1324;
+      transition: transform 0.08s ease, filter 0.12s ease;
+    }
+
+    .math-choice-btn:hover { filter: brightness(1.15); border-color: var(--gold); }
+    .math-choice-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #0c1324; }
+    .math-choice-btn.correct { background: linear-gradient(180deg, #43b568 0%, #247840 100%); border-color: #c2ffcf; }
+    .math-choice-btn.wrong { background: linear-gradient(180deg, #c24658 0%, #7f2534 100%); border-color: #ffc2cc; }
+
+    .math-footer {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .math-back-btn {
+      padding: 5px 12px;
+      border-radius: 8px;
+      border: 1.5px solid #758ab5;
+      background: rgba(16, 24, 43, 0.85);
+      color: #c9d8f5;
+      font-family: var(--font-retro);
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .math-back-btn:hover { border-color: #fff; color: #fff; }
+
+    /* Écran de victoire */
+    .victory-overlay {
+      background: rgba(8, 12, 24, 0.86);
+      z-index: 28;
+    }
+
+    .victory-card {
+      width: 100%;
+      max-width: 440px;
+      background: linear-gradient(180deg, #213054 0%, #10182b 100%);
+      border: 3px solid var(--gold);
+      border-radius: 14px;
+      padding: 16px 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .victory-title {
+      font-size: clamp(16px, 4.2vw, 22px);
+      color: #ffe87a;
+      font-weight: 900;
+      text-shadow: 0 2px 0 #5e3600;
+    }
+
+    .medal-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .medal-label {
+      font-size: 13px;
+      font-weight: 900;
+      color: #fff4b8;
+      letter-spacing: 0.6px;
+    }
+
+    .victory-stats {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .v-stat {
+      background: rgba(9, 13, 24, 0.7);
+      border: 1.5px solid #485e8c;
+      border-radius: 9px;
+      padding: 7px 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .v-stat-label {
+      font-size: 9.5px;
+      color: #a9bee3;
+      text-transform: uppercase;
+      font-weight: 800;
+    }
+
+    .v-stat-val {
+      font-size: 16px;
+      font-weight: 900;
+      color: #fff7cf;
+    }
+
+    /* ---------------- BOÎTE DE DIALOGUE RPG ---------------- */
+    .dialog-box {
+      position: relative;
+      min-height: 78px;
+      background: #080b14;
+      border: 3px solid #ffffff;
+      box-shadow: inset 0 0 0 2px #2c3854, 0 4px 12px rgba(0, 0, 0, 0.45);
+      border-radius: 10px;
+      padding: 10px 26px 10px 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 7px;
+      user-select: none;
+    }
+
+    .dialog-text-wrap {
+      font-size: clamp(11.5px, 2.5vw, 14px);
+      line-height: 1.44;
+      color: #f6f8ff;
+      font-weight: 700;
+    }
+
+    .dialog-speaker {
+      display: inline-block;
+      color: var(--gold);
+      background: rgba(255, 212, 84, 0.14);
+      border: 1px solid rgba(255, 212, 84, 0.45);
+      border-radius: 4px;
+      padding: 0 5px;
+      margin-right: 6px;
+      font-size: 0.78em;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      vertical-align: middle;
+    }
+
+    /* Rappel permanent de la coordonnée dans la boîte de dialogue */
+    .dialog-target-badge {
+      display: inline-block;
+      color: #1f1400;
+      background: linear-gradient(180deg, #ffe88f 0%, #f0b52c 100%);
+      border: 1.5px solid #fff6cf;
+      border-radius: 5px;
+      padding: 1px 8px;
+      margin-right: 6px;
+      font-size: 1.02em;
+      font-weight: 900;
+      letter-spacing: 0.7px;
+      vertical-align: middle;
+    }
+
+    .dialog-cursor {
+      position: absolute;
+      right: 9px;
+      bottom: 7px;
+      color: var(--gold);
+      font-size: 13px;
+      animation: cursorBlink 0.7s steps(2, start) infinite;
+      pointer-events: none;
+    }
+
+    @keyframes cursorBlink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.15; }
+    }
+
+    .quiz-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .quiz-row:empty {
+      display: none;
+    }
+
+    .quiz-btn {
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 2px solid #9bb6e6;
+      background: linear-gradient(180deg, #273c68 0%, #162340 100%);
+      color: #ffffff;
+      font-family: var(--font-retro);
+      font-size: 12.5px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #0a0f1c;
+    }
+
+    .quiz-btn:hover { border-color: var(--gold); filter: brightness(1.14); }
+    .quiz-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #0a0f1c; }
+
+    /* ---------------- CONTRÔLES (CROIX DIRECTIONNELLE + BOUTONS) ---------------- */
+    .controls-panel {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: linear-gradient(180deg, #1b2742 0%, #101729 100%);
+      border: 2.5px solid #6c81ad;
+      border-radius: 14px;
+      padding: 10px 14px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    }
+
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 46px);
+      grid-template-rows: repeat(3, 44px);
+      gap: 4px;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .dpad-btn {
+      border-radius: 10px;
+      border: 2px solid #8aa0cc;
+      background: linear-gradient(180deg, #324369 0%, #1b253d 100%);
+      color: #f4f7ff;
+      font-size: 18px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #0c1222;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .dpad-btn:active, .dpad-btn.active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #0c1222;
+      background: linear-gradient(180deg, #4b6296 0%, #2b3c61 100%);
+      border-color: var(--gold);
+    }
+
+    .dpad-up { grid-column: 2; grid-row: 1; }
+    .dpad-left { grid-column: 1; grid-row: 2; }
+    .dpad-mid {
+      grid-column: 2;
+      grid-row: 2;
+      border-radius: 50%;
+      background: radial-gradient(circle, #2a3759 0%, #151e33 85%);
+      border: 2px solid #44557a;
+      pointer-events: none;
+    }
+    .dpad-right { grid-column: 3; grid-row: 2; }
+    .dpad-down { grid-column: 2; grid-row: 3; }
+
+    .action-cluster {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    .action-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-hint {
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: 2.5px solid #e6d18a;
+      background: linear-gradient(180deg, #3c4f78 0%, #223050 100%);
+      color: #fff2b2;
+      font-family: var(--font-retro);
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.6px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #0c1222;
+      touch-action: manipulation;
+    }
+
+    .btn-hint:hover { filter: brightness(1.12); }
+    .btn-hint:active { transform: translateY(3px); box-shadow: 0 1px 0 #0c1222; }
+
+    .btn-action-a {
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      border: 3px solid #ffd5db;
+      background: radial-gradient(circle at 32% 28%, #ff6b81 0%, #c92642 75%, #8c172b 100%);
+      color: #ffffff;
+      font-family: var(--font-retro);
+      font-size: 24px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #590c1a, 0 8px 18px rgba(0, 0, 0, 0.45);
+      touch-action: manipulation;
+    }
+
+    .btn-action-a:hover { filter: brightness(1.1); }
+    .btn-action-a:active { transform: translateY(4px); box-shadow: 0 1px 0 #590c1a; }
+
+    .controls-legend {
+      font-size: 10.5px;
+      color: #9cb0d4;
+      text-align: right;
+      line-height: 1.3;
+    }
+
+    @media (max-width: 480px) {
+      .hud-bar { padding: 6px 8px; gap: 6px; }
+      .hud-group { gap: 7px; }
+      .hud-value { font-size: 12.5px; }
+      .compass-wrap { width: 42px; height: 42px; }
+      .dpad { grid-template-columns: repeat(3, 42px); grid-template-rows: repeat(3, 40px); }
+      .btn-action-a { width: 58px; height: 58px; font-size: 22px; }
+      .btn-hint { padding: 9px 11px; font-size: 12px; }
+      .controls-panel { padding: 8px 10px; }
+      .controls-legend { font-size: 9.5px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="game-shell">
+    <!-- ==================== HUD SUPÉRIEUR ==================== -->
+    <header class="hud-bar" aria-label="Tableau de bord">
+      <div class="hud-group">
+        <div class="hud-item">
+          <span class="hud-label">NIV</span>
+          <span class="hud-value" id="hudLevel">1/6</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">POINTS</span>
+          <span class="hud-value" id="hudScore">0</span>
+        </div>
+        <div class="hud-item hud-target-pill" aria-live="polite" title="Coordonnée recherchée">
+          <span class="hud-label">CIBLE</span>
+          <span class="hud-value" id="hudTarget">--</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">POS</span>
+          <span class="hud-value" id="hudPos">--</span>
+        </div>
+        <div class="hud-item" aria-label="Cœurs restants">
+          <div class="hearts-row" id="hudHearts"></div>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <!-- Boussole cardinale N / S / E / O -->
+        <div class="compass-wrap" aria-label="Boussole cardinale">
+          <span class="compass-dir compass-n" id="compN">N</span>
+          <span class="compass-dir compass-s" id="compS">S</span>
+          <span class="compass-dir compass-e" id="compE">E</span>
+          <span class="compass-dir compass-o" id="compO">O</span>
+          <svg class="compass-center" viewBox="0 0 16 16" aria-hidden="true">
+            <polygon points="8,1 11,8 8,7 5,8" fill="#eb4e44" />
+            <polygon points="8,15 11,8 8,9 5,8" fill="#e6edf5" />
+            <circle cx="8" cy="8" r="1.8" fill="#ffd454" />
+          </svg>
+        </div>
+
+        <div class="audio-btns">
+          <button type="button" class="icon-btn" id="btnMusic" title="Activer / couper la musique" aria-label="Musique">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 18V5l12-2v13"></path>
+              <circle cx="6" cy="18" r="3"></circle>
+              <circle cx="18" cy="16" r="3"></circle>
+            </svg>
+          </button>
+          <button type="button" class="icon-btn" id="btnSound" title="Activer / couper les bruitages" aria-label="Bruitages">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== BARRE D'INVENTAIRE ==================== -->
+    <section class="inventory-bar" aria-label="Inventaire des clés et trésors">
+      <div class="inv-group">
+        <span class="inv-gold" title="Pièces d'or récoltées">
+          <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9.5" fill="#ffd454" stroke="#9e6300" stroke-width="2" />
+            <circle cx="12" cy="12" r="6" fill="#ffeb8a" />
+            <rect x="11" y="8" width="2" height="8" rx="1" fill="#b87600" />
+          </svg>
+          <span id="hudGold">0</span> Or
+        </span>
+      </div>
+      <div class="inv-group">
+        <span class="inv-label">Clés</span>
+        <div class="inv-group" id="keysRow"></div>
+      </div>
+      <div class="inv-group">
+        <span class="inv-label">Trésors</span>
+        <div class="inv-group" id="treasuresRow"></div>
+      </div>
+    </section>
+
+    <!-- ==================== ÉCRAN PRINCIPAL + DIALOGUE ==================== -->
+    <section class="screen-frame">
+      <div class="zone-banner">
+        <span id="zoneName">Royaume de Cardinale</span>
+        <div class="zone-banner-right">
+          <span class="zone-target-tag" id="zoneTarget">CIBLE : --</span>
+          <span class="zone-banner-sub" id="zoneStep">Aventure 16 bits</span>
+        </div>
+      </div>
+
+      <!-- Affichage très grand de la coordonnée cartésienne recherchée -->
+      <div class="target-hero-bar hidden" id="targetHeroBar" aria-live="polite">
+        <span class="target-hero-label">Coordonnée cible</span>
+        <span class="target-hero-coord" id="targetHeroCoord">(0, 0)</span>
+      </div>
+
+      <div class="canvas-container" id="canvasContainer">
+        <canvas id="gameCanvas" width="276" height="226" aria-label="Plan cartésien du jeu"></canvas>
+
+        <!-- Écran Titre rétro -->
+        <div class="overlay-screen title-overlay" id="titleScreen">
+          <div>
+            <span class="title-badge">Édition Royale • 16 bits</span>
+            <h1 class="game-title">QUESTE<br />CARDINALE</h1>
+            <p class="game-subtitle">Village • Maison • Forêt • Caverne • Palais • Labyrinthe</p>
+          </div>
+          <button type="button" class="press-start-btn" id="btnStart">JOUER</button>
+        </div>
+
+        <!-- Écran Cinématique style Pixar -->
+        <div class="overlay-screen cutscene-overlay hidden" id="cutsceneOverlay">
+          <canvas id="pixarCanvas" width="640" height="420"></canvas>
+          <div class="cutscene-caption-bar">
+            <span class="cutscene-caption" id="cutsceneCaption"></span>
+            <button type="button" class="cutscene-skip-btn" id="btnSkipCutscene">Passer ▸</button>
+          </div>
+        </div>
+
+        <!-- Écran Énigme de calcul mental -->
+        <div class="overlay-screen math-overlay hidden" id="mathOverlay" role="dialog" aria-modal="true" aria-label="Énigme de calcul mental">
+          <div class="math-card">
+            <div class="math-head">
+              <span class="math-badge" id="mathBadge">Défi de calcul mental</span>
+              <span class="math-step" id="mathStep">Calcul 1/2</span>
+            </div>
+            <div class="math-equation" id="mathEquation">32 + 25 = ?</div>
+            <div class="math-feedback" id="mathFeedback">Choisis la bonne réponse !</div>
+            <div class="math-choices" id="mathChoices"></div>
+            <div class="math-footer">
+              <button type="button" class="math-back-btn" id="btnMathBack">← Reculer</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Écran Victoire Finale -->
+        <div class="overlay-screen victory-overlay hidden" id="victoryScreen">
+          <div class="victory-card">
+            <h2 class="victory-title">★ PRINCESSE SAUVÉE ! ★</h2>
+            <div class="medal-wrap" id="medalWrap"></div>
+            <div class="victory-stats">
+              <div class="v-stat">
+                <span class="v-stat-label">Points</span>
+                <span class="v-stat-val" id="finalScore">0</span>
+              </div>
+              <div class="v-stat">
+                <span class="v-stat-label">Or</span>
+                <span class="v-stat-val" id="finalGold">0</span>
+              </div>
+              <div class="v-stat">
+                <span class="v-stat-label">Erreurs</span>
+                <span class="v-stat-val" id="finalErrors">0</span>
+              </div>
+            </div>
+            <button type="button" class="press-start-btn" id="btnReplay">REJOUER</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Boîte de dialogue RPG machine à écrire -->
+      <div class="dialog-box" id="dialogBox" role="button" tabindex="0" aria-label="Boîte de dialogue">
+        <div class="dialog-text-wrap">
+          <span class="dialog-speaker" id="dialogSpeaker">GUIDE</span>
+          <span class="dialog-target-badge" id="dialogTarget" style="display:none;">CIBLE : --</span>
+          <span id="dialogText"></span>
+        </div>
+        <div class="quiz-row" id="quizRow"></div>
+        <span class="dialog-cursor" id="dialogCursor">▼</span>
+      </div>
+    </section>
+
+    <!-- ==================== CONTRÔLES TACTILES & BOUTONS ==================== -->
+    <section class="controls-panel" aria-label="Contrôles de déplacement et d'action">
+      <div class="dpad" id="dpad">
+        <button type="button" class="dpad-btn dpad-up" data-dir="N" aria-label="Aller au Nord (haut)">▲</button>
+        <button type="button" class="dpad-btn dpad-left" data-dir="O" aria-label="Aller à l'Ouest (gauche)">◀</button>
+        <div class="dpad-mid" aria-hidden="true"></div>
+        <button type="button" class="dpad-btn dpad-right" data-dir="E" aria-label="Aller à l'Est (droite)">▶</button>
+        <button type="button" class="dpad-btn dpad-down" data-dir="S" aria-label="Aller au Sud (bas)">▼</button>
+      </div>
+
+      <div class="action-cluster">
+        <div class="action-row">
+          <button type="button" class="btn-hint" id="btnHint" title="Afficher un indice (touche H)">INDICE</button>
+          <button type="button" class="btn-action-a" id="btnAction" title="Examiner / Valider (Espace ou Entrée)">A</button>
+        </div>
+        <div class="controls-legend">
+          Flèches / ZQSD / WASD ou glisser<br />
+          Espace / Entrée : Valider • H : Indice
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* =====================================================================
+         1. CONSTANTES DU PLAN CARTÉSIEN & DICTIONNAIRE DES TUILES
+         Origine (0, 0) en bas à gauche : x va de 0 à 9 (→), y de 0 à 7 (↑).
+         ===================================================================== */
+      const COLS = 10;
+      const ROWS = 8;
+      const TILE = 24;
+      const OFFSET_X = 22;
+      const OFFSET_Y = 12;
+      const RIGHT_W = 14;
+      const BOTTOM_H = 22;
+      const CANVAS_W = OFFSET_X + COLS * TILE + RIGHT_W;   // 276 px
+      const CANVAS_H = OFFSET_Y + ROWS * TILE + BOTTOM_H;  // 226 px
+      const MAX_HEARTS = 5;
+
+      const T = {
+        GRASS: ".",
+        PATH: "p",
+        TREE: "T",
+        WATER: "~",
+        BRIDGE: "=",
+        VILLAGE: "V",
+        FOUNTAIN: "F",
+        ROCK: "R",
+        LIGHTHOUSE: "L",
+        WALL_WOOD: "W",
+        WINDOW_WOOD: "u",
+        FIREPLACE: "f",
+        BOOKSHELF: "B",
+        FLOOR_WOOD: "w",
+        CARPET: "k",
+        TABLE: "t",
+        DESK: "n",
+        WALL_CAVE: "K",
+        CRYSTAL: "A",
+        FLOOR_CAVE: "c",
+        PATH_CAVE: "g",
+        WALL_PALACE: "P",
+        PALACE_WINDOW: "i",
+        PALACE_DOOR: "D",
+        PALACE_ENTRY: "e",
+        FLOOR_PALACE: "m",
+        PILLAR: "O",
+        STATUE: "S",
+        HEDGE: "H",
+        DOOR_1: "1",
+        DOOR_2: "2",
+        DOOR_3: "3",
+        PRINCESS: "Q"
+      };
+
+      const BLOCKED_BASE = new Set([
+        T.TREE, T.WATER, T.VILLAGE, T.FOUNTAIN, T.ROCK, T.LIGHTHOUSE,
+        T.WALL_WOOD, T.WINDOW_WOOD, T.FIREPLACE, T.BOOKSHELF, T.TABLE, T.DESK,
+        T.WALL_CAVE, T.CRYSTAL, T.WALL_PALACE, T.PALACE_WINDOW, T.PALACE_DOOR,
+        T.PILLAR, T.STATUE, T.HEDGE
+      ]);
+
+      /* =====================================================================
+         2. INVENTAIRE : CLÉS & TRÉSORS DE LA PRINCESSE (ICÔNES SVG)
+         ===================================================================== */
+      const ITEMS = {
+        key_bronze: { kind: "key", label: "Clé de Bronze", color: "#de8a4b", rim: "#ffcca0" },
+        key_silver: { kind: "key", label: "Clé d'Argent", color: "#b6c8e0", rim: "#ffffff" },
+        key_gold:   { kind: "key", label: "Clé d'Or",     color: "#ffd44a", rim: "#fff6b8" },
+        key_royal:  { kind: "key", label: "Clé Royale",   color: "#ff5c8a", rim: "#ffcce0" },
+        ruby:       { kind: "treasure", label: "Rubis Royal",         color: "#ff385c" },
+        necklace:   { kind: "treasure", label: "Collier d'Émeraude",  color: "#33d685" },
+        tiara:      { kind: "treasure", label: "Diadème d'Or",        color: "#ffd44a" },
+        ring:       { kind: "treasure", label: "Bague de Diamant",    color: "#8ceeff" },
+        bouquet:    { kind: "treasure", label: "Bouquet Royal",       color: "#ff8ab0" }
+      };
+
+      const KEY_ORDER = ["key_bronze", "key_silver", "key_gold", "key_royal"];
+      const TREASURE_ORDER = ["ruby", "necklace", "tiara", "ring", "bouquet"];
+
+      function getItemSVG(id) {
+        const it = ITEMS[id];
+        if (!it) return "";
+        if (it.kind === "key") {
+          return `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="8" cy="12" r="4.5" stroke="${it.color}" stroke-width="2.6" fill="rgba(0,0,0,0.2)"/>
+            <circle cx="8" cy="12" r="2" fill="${it.rim}"/>
+            <path d="M12.5 12H21M17 12V16M20 12V15" stroke="${it.color}" stroke-width="2.6" stroke-linecap="round"/>
+          </svg>`;
+        }
+        if (id === "ruby") {
+          return `<svg viewBox="0 0 24 24" aria-hidden="true">
+            <polygon points="12,3 20,9 12,21 4,9" fill="#e62e53" stroke="#ffc4cf" stroke-width="1.4"/>
+            <polygon points="12,5 16,9 12,17 8,9" fill="#ff738f"/>
+          </svg>`;
+        }
+        if (id === "necklace") {
+          return `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M5 7C5 13 8 16 12 16C16 16 19 13 19 7" stroke="#ffd454" stroke-width="2"/>
+            <polygon points="12,13 16,17 12,21 8,17" fill="#33d685" stroke="#c7ffe3" stroke-width="1.2"/>
+          </svg>`;
+        }
+        if (id === "tiara") {
+          return `<svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 17L5 9L9 13L12 6L15 13L19 9L21 17Z" fill="#ffd44a" stroke="#fff7bf" stroke-width="1.4" stroke-linejoin="round"/>
+            <circle cx="12" cy="12" r="2" fill="#ff4d79"/>
+          </svg>`;
+        }
+        if (id === "ring") {
+          return `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="15" r="5.5" stroke="#ffd454" stroke-width="2.4"/>
+            <polygon points="12,3 16,7 12,11 8,7" fill="#8ceeff" stroke="#ffffff" stroke-width="1.2"/>
+          </svg>`;
+        }
+        return `<svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 20V11" stroke="#3aa84e" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M8 14L12 18L16 14" stroke="#5bd46e" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <circle cx="9" cy="9" r="3.4" fill="#ff739f"/>
+          <circle cx="15" cy="9" r="3.4" fill="#ffb3c9"/>
+          <circle cx="12" cy="6.5" r="3.4" fill="#ffe878"/>
+        </svg>`;
+      }
+
+      /* =====================================================================
+         3. PORTES DU LABYRINTHE & ÉNIGMES DE CALCUL MENTAL
+         ===================================================================== */
+      const MATH_DOORS = {
+        "1": {
+          name: "Porte de Bronze",
+          coordLabel: "(2, 3)",
+          keyName: "Clé de Bronze",
+          riddles: [
+            {
+              eq: "32 + 25 = ?",
+              answer: 57,
+              choices: [57, 47, 58, 67],
+              hint: "Astuce : additionne les dizaines (30 + 20 = 50), puis les unités (2 + 5 = 7) !"
+            },
+            {
+              eq: "75 - 24 = ?",
+              answer: 51,
+              choices: [51, 41, 59, 61],
+              hint: "Astuce : soustrais les dizaines (70 - 20 = 50), puis les unités (5 - 4 = 1) !"
+            }
+          ]
+        },
+        "2": {
+          name: "Porte d'Argent",
+          coordLabel: "(4, 6)",
+          keyName: "Clé d'Argent",
+          riddles: [
+            {
+              eq: "4 × 7 = ?",
+              answer: 28,
+              choices: [28, 24, 32, 35],
+              hint: "Astuce : 4 × 7, c'est le double de 2 × 7 (= 14) !"
+            },
+            {
+              eq: "8 × 6 = ?",
+              answer: 48,
+              choices: [48, 42, 54, 56],
+              hint: "Astuce : pars de 8 × 5 = 40, puis ajoute encore 8 !"
+            }
+          ]
+        },
+        "3": {
+          name: "Porte Royale",
+          coordLabel: "(6, 2)",
+          keyName: "Clé d'Or & Royale",
+          riddles: [
+            {
+              eq: "64 - 29 = ?",
+              answer: 35,
+              choices: [35, 34, 45, 33],
+              hint: "Astuce : fais 64 - 30 = 34, puis rajoute 1 !"
+            },
+            {
+              eq: "7 × 9 = ?",
+              answer: 63,
+              choices: [63, 56, 72, 54],
+              hint: "Astuce : fais 7 × 10 = 70, puis enlève 7 !"
+            }
+          ]
+        }
+      };
+
+      /* =====================================================================
+         4. LES 6 LIEUX — ENTRÉE PAR (0, 0), AXE X D'ABORD PUIS AXE Y
+         Chaque carte est vérifiée : ligne y=0 (r=7) et colonne cible libres.
+         ===================================================================== */
+      const LEVELS = [
+        {
+          id: 1,
+          theme: "village",
+          zoneName: "Plaine du Village",
+          gridStrong: false,
+          showStartMarker: true,
+          spawn: { c: 0, r: 7 }, // (0, 0)
+          cutsceneAfter: {
+            type: "enter_house",
+            caption: "Tu pousses la porte chaleureuse de la Maison du Cartographe..."
+          },
+          map: [
+            "TT..T...TT",
+            "T...T...F.",
+            "..T..V..T.",
+            ".Rpppppp..",
+            "..p..p....",
+            "..p..p..~~",
+            "..p..p..~~",
+            "pppppppp.."
+          ],
+          steps: [
+            {
+              target: { c: 5, r: 3 }, // (5, 4)
+              prompt: "Parcours depuis (0, 0) : avance de 5 cases sur l'axe des x jusqu'en (5, 0), puis monte de 4 cases sur l'axe des y jusqu'en (5, 4) !",
+              hintTarget: { c: 5, r: 2 }, // Maison V (5, 5)
+              hintLabel: "Pars de (0, 0) en bas à gauche, avance vers la droite jusqu'à x = 5, puis monte jusqu'à y = 4 devant la maison !",
+              hintDirs: ["E", "N"],
+              goldReward: 50,
+              itemsReward: [],
+              successText: "Bien joué ! Tu trouves 50 pièces d'or en (5, 4). Entrons dans la maison !"
+            }
+          ]
+        },
+        {
+          id: 2,
+          theme: "house",
+          zoneName: "Maison du Cartographe",
+          gridStrong: true,
+          showStartMarker: false,
+          spawn: { c: 0, r: 7 }, // (0, 0)
+          cutsceneAfter: {
+            type: "enter_forest",
+            caption: "Clé de Bronze en poche ! Cap vers la mystérieuse Forêt Enchantée..."
+          },
+          map: [
+            "WuuWfWWuuW",
+            "WBwwwwwwBW",
+            "WwkkkkkkwW",
+            "WwwktkkwwW",
+            "WwwkkkkwwW",
+            "WnwwwwwwwW",
+            "wwwwwwwwwW",
+            "wwwwwwwwWW"
+          ],
+          steps: [
+            {
+              target: { c: 7, r: 2 }, // (7, 5)
+              prompt: "Parcours depuis (0, 0) : avance de 7 cases sur l'axe des x jusqu'en (7, 0), puis monte de 5 cases sur l'axe des y jusqu'en (7, 5) !",
+              hintCoord: { c: 7, r: 2 },
+              hintLabel: "Repère le 7 sur l'axe des x (en bas), puis monte en colonne droite jusqu'au 5 sur l'axe des y (à gauche) !",
+              hintDirs: ["E", "N"],
+              mathTitle: "Coffre du Cartographe",
+              mathRiddles: [
+                {
+                  eq: "24 + 15 = ?",
+                  answer: 39,
+                  choices: [39, 29, 38, 49],
+                  hint: "Astuce : additionne les dizaines (20 + 10 = 30), puis les unités (4 + 5 = 9) !"
+                }
+              ],
+              goldReward: 150,
+              itemsReward: ["key_bronze", "ruby"],
+              successText: "Bravo ! En (7, 5) tu récoltes la Clé de Bronze, le Rubis Royal et 150 pièces d'or !"
+            }
+          ]
+        },
+        {
+          id: 3,
+          theme: "forest",
+          zoneName: "Forêt Enchantée",
+          gridStrong: false,
+          showStartMarker: false,
+          spawn: { c: 0, r: 7 }, // (0, 0)
+          cutsceneAfter: {
+            type: "enter_cavern",
+            caption: "Des lueurs turquoise jaillissent... Tu entres dans la Caverne de Cristal !"
+          },
+          map: [
+            "TT..p...TT",
+            "T.F.p...T.",
+            "..ppppppR.",
+            "....p...T.",
+            "~~~~=~~~~~",
+            "~~..p...~~",
+            "....p...T.",
+            "pppppp..TT"
+          ],
+          steps: [
+            {
+              target: { c: 4, r: 2 }, // (4, 5)
+              prompt: "Parcours depuis (0, 0) : avance de 4 cases sur l'axe des x jusqu'en (4, 0), puis monte de 5 cases sur l'axe des y (pont en (4, 3)) jusqu'en (4, 5) !",
+              hintTarget: { c: 4, r: 4 }, // Pont (4, 3)
+              hintLabel: "Avance jusqu'à x = 4, traverse le pont de bois en (4, 3), puis continue tout droit jusqu'en y = 5 !",
+              hintDirs: ["E", "N"],
+              mathTitle: "Coffre de la Forêt",
+              mathRiddles: [
+                {
+                  eq: "58 - 23 = ?",
+                  answer: 35,
+                  choices: [35, 33, 45, 25],
+                  hint: "Astuce : soustrais les dizaines (50 - 20 = 30), puis les unités (8 - 3 = 5) !"
+                }
+              ],
+              goldReward: 200,
+              itemsReward: ["key_silver", "necklace"],
+              successText: "Merveilleux ! En (4, 5) tu obtiens le Collier d'Émeraude, la Clé d'Argent et 200 pièces d'or !"
+            }
+          ]
+        },
+        {
+          id: 4,
+          theme: "cavern",
+          zoneName: "Caverne de Cristal",
+          gridStrong: false,
+          showStartMarker: false,
+          spawn: { c: 0, r: 7 }, // (0, 0)
+          cutsceneAfter: {
+            type: "enter_palace",
+            caption: "Tu émerges au crépuscule face aux portes et flèches dorées du Palais Royal !"
+          },
+          map: [
+            "KKAAccccAK",
+            "KccccggccK",
+            "K~~ccgAcAK",
+            "KcggggFccK",
+            "Kccgcgcc~K",
+            "Kccgcg~~cK",
+            "KAccc~~~~K",
+            "cccccc~~~K"
+          ],
+          steps: [
+            {
+              target: { c: 3, r: 3 }, // (3, 4)
+              prompt: "Parcours depuis (0, 0) : avance de 3 cases sur l'axe des x jusqu'en (3, 0), puis monte de 4 cases sur l'axe des y jusqu'en (3, 4) (Ouest de la fontaine (6, 4)) !",
+              hintTarget: { c: 6, r: 3 }, // Fontaine (6, 4)
+              hintLabel: "Avance jusqu'à x = 3 en bas, puis monte jusqu'en y = 4, soit 3 cases à l'Ouest de la fontaine de cristal (6, 4) !",
+              hintDirs: ["E", "N"],
+              mathTitle: "Coffre de Cristal",
+              mathRiddles: [
+                {
+                  eq: "5 × 8 = ?",
+                  answer: 40,
+                  choices: [40, 35, 45, 32],
+                  hint: "Astuce : compte de 5 en 5 huit fois, ou prends la moitié de 10 × 8 !"
+                }
+              ],
+              goldReward: 300,
+              itemsReward: ["key_gold", "tiara"],
+              successText: "Splendide ! En (3, 4) tu gagnes le Diadème d'Or, la Clé d'Or et 300 pièces d'or !"
+            }
+          ]
+        },
+        {
+          id: 5,
+          theme: "palace",
+          zoneName: "Palais Royal",
+          gridStrong: true,
+          showStartMarker: false,
+          spawn: { c: 0, r: 7 }, // (0, 0) — porte d'entrée du château
+          cutsceneAfter: {
+            type: "enter_labyrinth",
+            caption: "Tes 4 clés et tes 5 trésors brillent ! Les portes du Labyrinthe apparaissent..."
+          },
+          map: [
+            "PiPPDDPPiP",
+            "PmmmSmmmLP",
+            "PkkkkkkkkP",
+            "PmmOmmOmmP",
+            "PmmmmmFmmP",
+            "iOmmmmmmOi",
+            "PmmmmmmmmP",
+            "emmmmmmmmP"
+          ],
+          steps: [
+            {
+              target: { c: 7, r: 2 }, // (7, 5)
+              prompt: "Palais 1/2 — Depuis la porte (0, 0) : avance de 7 cases sur l'axe des x jusqu'en (7, 0), puis monte de 5 cases sur l'axe des y jusqu'en (7, 5) !",
+              hintTarget: { c: 8, r: 1 }, // Flambeau (8, 6)
+              hintLabel: "Va jusqu'à x = 7 puis monte jusqu'à y = 5 sur le tapis rouge, juste à l'Ouest et au Sud du flambeau royal (8, 6) !",
+              hintDirs: ["E", "N"],
+              mathTitle: "Coffre de la Bague",
+              mathRiddles: [
+                {
+                  eq: "46 + 38 = ?",
+                  answer: 84,
+                  choices: [84, 74, 82, 94],
+                  hint: "Astuce : additionne les dizaines (40 + 30 = 70), puis les unités (6 + 8 = 14) !"
+                },
+                {
+                  eq: "9 × 6 = ?",
+                  answer: 54,
+                  choices: [54, 48, 56, 63],
+                  hint: "Astuce : fais 10 × 6 = 60, puis enlève 6 !"
+                }
+              ],
+              goldReward: 150,
+              itemsReward: ["ring"],
+              successText: "Bague de Diamant trouvée en (7, 5) ! Direction le dernier trésor en (2, 6) !"
+            },
+            {
+              target: { c: 2, r: 1 }, // (2, 6)
+              prompt: "Palais 2/2 — Depuis (7, 5) : recule de 5 cases sur l'axe des x jusqu'en (2, 5), puis monte de 1 case sur l'axe des y jusqu'en (2, 6) !",
+              hintTarget: { c: 4, r: 1 }, // Statue (4, 6)
+              hintLabel: "Recule sur le tapis rouge jusqu'à x = 2, puis monte jusqu'à y = 6 (2 cases à l'Ouest de la statue (4, 6)) !",
+              hintDirs: ["O", "N"],
+              mathTitle: "Coffre du Bouquet Royal",
+              mathRiddles: [
+                {
+                  eq: "83 - 27 = ?",
+                  answer: 56,
+                  choices: [56, 66, 54, 46],
+                  hint: "Astuce : fais 83 - 30 = 53, puis rajoute 3 !"
+                },
+                {
+                  eq: "6 × 7 = ?",
+                  answer: 42,
+                  choices: [42, 36, 48, 49],
+                  hint: "Astuce : pars de 6 × 6 = 36, puis ajoute encore 6 !"
+                }
+              ],
+              goldReward: 250,
+              itemsReward: ["bouquet", "key_royal"],
+              successText: "Tous les cadeaux pour la Princesse sont réunis ! Direction le Labyrinthe final !"
+            }
+          ]
+        },
+        {
+          id: 6,
+          theme: "labyrinth",
+          zoneName: "Labyrinthe de la Princesse",
+          gridStrong: false,
+          showStartMarker: false,
+          isLabyrinth: true,
+          spawn: { c: 0, r: 7 }, // (0, 0)
+          map: [
+            "HHHHHHHHHH",
+            "HHHH2kkHQH",
+            "HHHHkHkHkH",
+            "HHHHkHkHkH",
+            "HH1kkHkHkH",
+            "HHkHHH3kkH",
+            "HHkHHHHHHH",
+            "kkkHHHHHHH"
+          ],
+          steps: [
+            {
+              target: { c: 8, r: 1 }, // (8, 6)
+              prompt: "Parcours du labyrinthe (but : (8, 6)) — Depuis (0, 0) : avance de 2 cases sur l'axe des x puis monte de 3 cases sur l'axe des y vers (2, 3) !",
+              hintTarget: { c: 2, r: 4 }, // Porte 1 (2, 3)
+              hintLabel: "Débarre (2, 3), puis (4, 6), puis (6, 2), pour rejoindre la Princesse en (8, 6) !",
+              hintDirs: ["E", "N"],
+              goldReward: 500,
+              itemsReward: [],
+              successText: "La Princesse est libre en (8, 6) ! Quel héros extraordinaire !"
+            }
+          ]
+        }
+      ];
+
+      /* =====================================================================
+         5. AUDIO CHIPTUNE & MUSIQUE AMBIANTE (API WEB AUDIO, 100 % AUTONOME)
+         ===================================================================== */
+      class ChiptuneAudio {
+        constructor() {
+          this.ctx = null;
+          this.sfxEnabled = true;
+          this.musicEnabled = true;
+          this.bgmTimer = null;
+          this.bgmStep = 0;
+          this.bgmTheme = "village";
+        }
+
+        unlock() {
+          try {
+            if (!this.ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (!AudioCtx) return;
+              this.ctx = new AudioCtx();
+            }
+            if (this.ctx.state === "suspended") {
+              this.ctx.resume().catch(() => {});
+            }
+          } catch (_) {
+            // Audio non supporté : le jeu reste parfaitement jouable.
+          }
+        }
+
+        tone(freq, dur, type = "square", vol = 0.045, delay = 0, freqEnd = null) {
+          if (!this.sfxEnabled || !this.ctx || this.ctx.state !== "running") return;
+          try {
+            const now = this.ctx.currentTime + delay;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            if (freqEnd !== null) {
+              osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), now + dur);
+            }
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(vol, now + 0.008);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + dur + 0.02);
+          } catch (_) {}
+        }
+
+        bgmNote(freq, dur, vol = 0.016, type = "triangle") {
+          if (!this.musicEnabled || !this.ctx || this.ctx.state !== "running") return;
+          try {
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.linearRampToValueAtTime(vol, now + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + dur + 0.02);
+          } catch (_) {}
+        }
+
+        startMusic(theme = "village") {
+          this.bgmTheme = theme;
+          if (this.bgmTimer) return;
+          const melodies = {
+            village:   [392, 440, 494, 587, 523, 494, 440, 392, 330, 392, 440, 494, 523, 440, 392, 294],
+            house:     [330, 392, 440, 494, 523, 494, 440, 392, 294, 349, 440, 494, 392, 330, 294, 262],
+            forest:    [349, 415, 466, 523, 466, 415, 349, 311, 349, 415, 523, 622, 523, 466, 415, 349],
+            cavern:    [262, 311, 392, 466, 392, 311, 294, 349, 440, 523, 440, 349, 311, 392, 466, 311],
+            palace:    [392, 494, 587, 784, 740, 587, 494, 440, 392, 523, 659, 784, 659, 587, 494, 392],
+            labyrinth: [294, 349, 440, 523, 440, 349, 330, 392, 494, 587, 494, 392, 349, 440, 523, 587]
+          };
+          const basses = {
+            village:   [196, 196, 220, 220, 175, 175, 196, 147],
+            house:     [165, 165, 175, 175, 147, 147, 131, 131],
+            forest:    [175, 175, 156, 156, 139, 139, 156, 175],
+            cavern:    [131, 131, 147, 147, 156, 156, 131, 117],
+            palace:    [196, 196, 247, 247, 262, 262, 220, 196],
+            labyrinth: [147, 147, 165, 165, 175, 175, 147, 131]
+          };
+          this.bgmTimer = window.setInterval(() => {
+            if (!this.musicEnabled || !this.ctx || this.ctx.state !== "running") return;
+            const mel = melodies[this.bgmTheme] || melodies.village;
+            const bas = basses[this.bgmTheme] || basses.village;
+            const m = mel[this.bgmStep % mel.length];
+            const b = bas[Math.floor(this.bgmStep / 2) % bas.length];
+            this.bgmNote(m, 0.25, 0.015, "triangle");
+            if (this.bgmStep % 2 === 0) {
+              this.bgmNote(b, 0.42, 0.018, "sine");
+            }
+            this.bgmStep++;
+          }, 340);
+        }
+
+        setTheme(theme) {
+          this.bgmTheme = theme;
+        }
+
+        stopMusic() {
+          if (this.bgmTimer) {
+            clearInterval(this.bgmTimer);
+            this.bgmTimer = null;
+          }
+        }
+
+        playStep(theme) {
+          if (theme === "house" || theme === "palace") {
+            this.tone(240 + Math.random() * 28, 0.04, "triangle", 0.032, 0, 140);
+          } else if (theme === "cavern") {
+            this.tone(190 + Math.random() * 35, 0.045, "sine", 0.03, 0, 110);
+          } else {
+            this.tone(155 + Math.random() * 28, 0.038, "triangle", 0.028, 0, 88);
+          }
+        }
+
+        playBump() {
+          this.tone(110, 0.075, "square", 0.038, 0, 68);
+        }
+
+        playTypeBlip() {
+          this.tone(620 + Math.random() * 140, 0.02, "square", 0.012);
+        }
+
+        playDig() {
+          this.tone(220, 0.05, "triangle", 0.04, 0, 130);
+          this.tone(310, 0.05, "triangle", 0.03, 0.05, 190);
+        }
+
+        playHint() {
+          this.tone(523, 0.09, "triangle", 0.04, 0);
+          this.tone(659, 0.11, "triangle", 0.04, 0.07);
+          this.tone(784, 0.16, "sine", 0.04, 0.14);
+        }
+
+        playTransition() {
+          this.tone(330, 0.12, "triangle", 0.04, 0);
+          this.tone(440, 0.15, "triangle", 0.04, 0.09);
+        }
+
+        playError() {
+          this.tone(262, 0.12, "sawtooth", 0.032, 0, 220);
+          this.tone(208, 0.16, "triangle", 0.035, 0.11, 175);
+        }
+
+        playSuccess() {
+          const notes = [523, 659, 784, 1047];
+          notes.forEach((f, i) => {
+            this.tone(f, 0.14 + (i === 3 ? 0.16 : 0), "triangle", 0.052, i * 0.085);
+          });
+        }
+
+        playDoorOpen() {
+          const notes = [392, 494, 587, 784];
+          notes.forEach((f, i) => {
+            this.tone(f, 0.11, "square", 0.035, i * 0.07);
+          });
+        }
+
+        playFanfare() {
+          const seq = [
+            [523, 0.0, 0.12],
+            [523, 0.13, 0.12],
+            [523, 0.26, 0.12],
+            [659, 0.39, 0.22],
+            [587, 0.63, 0.12],
+            [659, 0.77, 0.12],
+            [784, 0.91, 0.32],
+            [1047, 1.25, 0.55]
+          ];
+          seq.forEach(([f, d, l]) => {
+            this.tone(f, l, "triangle", 0.058, d);
+            this.tone(f / 2, l, "sine", 0.025, d);
+          });
+        }
+      }
+
+      const audio = new ChiptuneAudio();
+
+      /* =====================================================================
+         6. RÉFÉRENCES DOM & INITIALISATION DU CANVAS
+         ===================================================================== */
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+      ctx.imageSmoothingEnabled = false;
+
+      const pixarCanvas = document.getElementById("pixarCanvas");
+      const pCtx = pixarCanvas.getContext("2d");
+
+      const dom = {
+        canvasContainer: document.getElementById("canvasContainer"),
+        hudLevel: document.getElementById("hudLevel"),
+        hudScore: document.getElementById("hudScore"),
+        hudTarget: document.getElementById("hudTarget"),
+        hudPos: document.getElementById("hudPos"),
+        hudHearts: document.getElementById("hudHearts"),
+        hudGold: document.getElementById("hudGold"),
+        keysRow: document.getElementById("keysRow"),
+        treasuresRow: document.getElementById("treasuresRow"),
+        zoneName: document.getElementById("zoneName"),
+        zoneTarget: document.getElementById("zoneTarget"),
+        zoneStep: document.getElementById("zoneStep"),
+        targetHeroBar: document.getElementById("targetHeroBar"),
+        targetHeroCoord: document.getElementById("targetHeroCoord"),
+        titleScreen: document.getElementById("titleScreen"),
+        btnStart: document.getElementById("btnStart"),
+        cutsceneOverlay: document.getElementById("cutsceneOverlay"),
+        cutsceneCaption: document.getElementById("cutsceneCaption"),
+        btnSkipCutscene: document.getElementById("btnSkipCutscene"),
+        mathOverlay: document.getElementById("mathOverlay"),
+        mathBadge: document.getElementById("mathBadge"),
+        mathStep: document.getElementById("mathStep"),
+        mathEquation: document.getElementById("mathEquation"),
+        mathFeedback: document.getElementById("mathFeedback"),
+        mathChoices: document.getElementById("mathChoices"),
+        btnMathBack: document.getElementById("btnMathBack"),
+        victoryScreen: document.getElementById("victoryScreen"),
+        medalWrap: document.getElementById("medalWrap"),
+        finalScore: document.getElementById("finalScore"),
+        finalGold: document.getElementById("finalGold"),
+        finalErrors: document.getElementById("finalErrors"),
+        btnReplay: document.getElementById("btnReplay"),
+        dialogBox: document.getElementById("dialogBox"),
+        dialogSpeaker: document.getElementById("dialogSpeaker"),
+        dialogTarget: document.getElementById("dialogTarget"),
+        dialogText: document.getElementById("dialogText"),
+        dialogCursor: document.getElementById("dialogCursor"),
+        quizRow: document.getElementById("quizRow"),
+        btnHint: document.getElementById("btnHint"),
+        btnAction: document.getElementById("btnAction"),
+        btnSound: document.getElementById("btnSound"),
+        btnMusic: document.getElementById("btnMusic"),
+        dpadBtns: Array.from(document.querySelectorAll(".dpad-btn")),
+        comp: {
+          N: document.getElementById("compN"),
+          S: document.getElementById("compS"),
+          E: document.getElementById("compE"),
+          O: document.getElementById("compO")
+        }
+      };
+
+      /* =====================================================================
+         7. ÉTAT GLOBAL DU JEU (AUCUN RACE-CONDITION)
+         ===================================================================== */
+      function createInitialState() {
+        return {
+          mode: "title", // title | playing | quiz | math | stepDone | cutscene | transition | victory
+          time: 0,
+          levelIdx: 0,
+          stepIdx: 0,
+          score: 0,
+          gold: 0,
+          hearts: MAX_HEARTS,
+          errors: 0,
+          stepErrors: 0,
+          hintsUsed: 0,
+          inventory: {},
+          unlockedDoors: { "1": false, "2": false, "3": false },
+          openedChests: [],
+          particles: [],
+          floatingTexts: [],
+          player: {
+            c: 0, r: 7,
+            x: OFFSET_X,
+            y: OFFSET_Y + 7 * TILE,
+            startX: 0, startY: 0,
+            destX: 0, destY: 0,
+            destC: 0, destR: 7,
+            moving: false,
+            moveT: 0,
+            moveDur: 0.14,
+            dir: "E",
+            stepToggle: false,
+            digTimer: 0,
+            bumpTimer: 0,
+            bumpDir: "E"
+          },
+          chest: {
+            visible: false,
+            c: 0, r: 0,
+            openProgress: 0,
+            popTimer: 0
+          },
+          hintTimer: 0,
+          hintCell: null,
+          hintCrosshair: null,
+          compassBlinkTimer: 0,
+          compassBlinkDirs: [],
+          fadeAlpha: 0,
+          fadePhase: "none", // none | out | in
+          fadeCallback: null,
+          dialog: {
+            fullText: "",
+            shownCount: 0,
+            typing: false,
+            timer: null,
+            token: 0,
+            onComplete: null
+          },
+          cutscene: {
+            active: false,
+            ended: false,
+            type: "enter_house",
+            t: 0,
+            duration: 3.6,
+            onDone: null
+          },
+          math: {
+            kind: "door", // "door" | "chest"
+            doorChar: "1",
+            doorC: 2,
+            doorR: 4,
+            pendingStep: null,
+            pendingLevel: null,
+            queue: [],
+            index: 0,
+            locked: false,
+            currentShuffled: []
+          },
+          heldDirs: [],
+          pendingTouchDir: null,
+          swipeStart: null,
+          lastFrameTs: 0,
+          ambientSeeds: Array.from({ length: 24 }, (_, i) => ({
+            x: Math.random() * CANVAS_W,
+            y: Math.random() * CANVAS_H,
+            speed: 8 + Math.random() * 14,
+            phase: i * 1.37
+          }))
+        };
+      }
+
+      let state = createInitialState();
+
+      /* =====================================================================
+         8. UTILITAIRES PLAN CARTÉSIEN & VÉRIFICATION X-PUIS-Y
+         ===================================================================== */
+      function gridToCart(c, r) {
+        return { x: c, y: ROWS - 1 - r };
+      }
+
+      function toCoordLabel(c, r) {
+        const pt = gridToCart(c, r);
+        return `(${pt.x}, ${pt.y})`;
+      }
+
+      function getCurrentLevel() {
+        return LEVELS[Math.min(Math.max(0, state.levelIdx), LEVELS.length - 1)];
+      }
+
+      function getCurrentStep() {
+        const lvl = getCurrentLevel();
+        return lvl.steps[Math.min(Math.max(0, state.stepIdx), lvl.steps.length - 1)];
+      }
+
+      function getTile(map, c, r) {
+        if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return T.TREE;
+        return map[r].charAt(c);
+      }
+
+      function isDoorTile(ch) {
+        return ch === T.DOOR_1 || ch === T.DOOR_2 || ch === T.DOOR_3;
+      }
+
+      function isDoorOpen(ch) {
+        return Boolean(state.unlockedDoors[ch]);
+      }
+
+      function isWalkable(map, c, r, doorsStateOverride = null) {
+        if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return false;
+        const ch = getTile(map, c, r);
+        if (isDoorTile(ch)) {
+          if (doorsStateOverride !== null) return Boolean(doorsStateOverride[ch]);
+          return isDoorOpen(ch);
+        }
+        return !BLOCKED_BASE.has(ch);
+      }
+
+      function tileHash(c, r, seed = 1) {
+        const n = Math.sin((c + 1) * 127.1 + (r + 1) * 311.7 + seed * 74.7) * 43758.5453;
+        return n - Math.floor(n);
+      }
+
+      function shuffleArray(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = copy[i];
+          copy[i] = copy[j];
+          copy[j] = tmp;
+        }
+        return copy;
+      }
+
+      function bfsShortestPath(map, start, goal, doorsOverride = null) {
+        const goalKey = `${goal.c},${goal.r}`;
+        const queue = [start];
+        const cameFrom = new Map([[`${start.c},${start.r}`, null]]);
+        const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+        let found = false;
+
+        while (queue.length > 0) {
+          const cur = queue.shift();
+          const ck = `${cur.c},${cur.r}`;
+          if (ck === goalKey) {
+            found = true;
+            break;
+          }
+          for (const [dc, dr] of dirs) {
+            const nc = cur.c + dc;
+            const nr = cur.r + dr;
+            const nk = `${nc},${nr}`;
+            if (cameFrom.has(nk)) continue;
+            if (nk === goalKey || isWalkable(map, nc, nr, doorsOverride)) {
+              cameFrom.set(nk, ck);
+              queue.push({ c: nc, r: nr });
+            }
+          }
+        }
+
+        if (!found) return null;
+        const path = [];
+        let curKey = goalKey;
+        while (curKey !== null) {
+          const [cStr, rStr] = curKey.split(",");
+          path.push({ c: Number(cStr), r: Number(rStr) });
+          curKey = cameFrom.get(curKey);
+        }
+        path.reverse();
+        return path;
+      }
+
+      function buildLPathXThenY(map, start, goal, doorsOverride = null) {
+        const path = [{ c: start.c, r: start.r }];
+        let c = start.c;
+        let r = start.r;
+        const stepC = goal.c >= c ? 1 : -1;
+        while (c !== goal.c) {
+          c += stepC;
+          if (!(c === goal.c && r === goal.r) && !isWalkable(map, c, r, doorsOverride)) {
+            return null;
+          }
+          path.push({ c, r });
+        }
+        const stepR = goal.r >= r ? 1 : -1;
+        while (r !== goal.r) {
+          r += stepR;
+          if (!(c === goal.c && r === goal.r) && !isWalkable(map, c, r, doorsOverride)) {
+            return null;
+          }
+          path.push({ c, r });
+        }
+        return path;
+      }
+
+      function verifyAllLevelsSolvable() {
+        for (const lvl of LEVELS) {
+          if (lvl.map.length !== ROWS) {
+            console.warn(`Niveau ${lvl.id} : nombre de lignes invalide (${lvl.map.length})`);
+            continue;
+          }
+          for (const row of lvl.map) {
+            if (row.length !== COLS) {
+              console.warn(`Niveau ${lvl.id} : ligne de longueur invalide (${row})`);
+            }
+          }
+          if (lvl.spawn.c !== 0 || lvl.spawn.r !== ROWS - 1) {
+            console.warn(`Niveau ${lvl.id} : le départ doit être au point (0, 0)`);
+          }
+          if (lvl.isLabyrinth) {
+            const stages = [
+              { from: lvl.spawn, to: { c: 2, r: 4 }, doors: { "1": false, "2": false, "3": false } },
+              { from: { c: 2, r: 4 }, to: { c: 4, r: 1 }, doors: { "1": true, "2": false, "3": false } },
+              { from: { c: 4, r: 1 }, to: { c: 6, r: 5 }, doors: { "1": true, "2": true, "3": false } },
+              { from: { c: 6, r: 5 }, to: { c: 8, r: 1 }, doors: { "1": true, "2": true, "3": true } }
+            ];
+            for (const st of stages) {
+              if (!buildLPathXThenY(lvl.map, st.from, st.to, st.doors)) {
+                console.warn(`Niveau ${lvl.id} : parcours x-puis-y bloqué entre ${toCoordLabel(st.from.c, st.from.r)} et ${toCoordLabel(st.to.c, st.to.r)}`);
+              }
+            }
+          } else {
+            let cur = lvl.spawn;
+            for (const st of lvl.steps) {
+              if (!isWalkable(lvl.map, cur.c, cur.r, {})) {
+                console.warn(`Niveau ${lvl.id} : départ bloqué en ${toCoordLabel(cur.c, cur.r)}`);
+              }
+              if (!isWalkable(lvl.map, st.target.c, st.target.r, {})) {
+                console.warn(`Niveau ${lvl.id} : cible bloquée en ${toCoordLabel(st.target.c, st.target.r)}`);
+              }
+              if (!buildLPathXThenY(lvl.map, cur, st.target, {})) {
+                console.warn(`Niveau ${lvl.id} : parcours x-puis-y bloqué entre ${toCoordLabel(cur.c, cur.r)} et ${toCoordLabel(st.target.c, st.target.r)}`);
+              }
+              cur = st.target;
+            }
+          }
+        }
+      }
+
+      /* Retourne toujours la coordonnée cartésienne exacte et le parcours X-puis-Y */
+      function getActiveTargetInfo() {
+        const lvl = getCurrentLevel();
+        const step = getCurrentStep();
+        if (lvl && lvl.isLabyrinth) {
+          if (!state.unlockedDoors["1"]) {
+            return {
+              c: 2, r: 4, label: "(2, 3)", name: "Porte de Bronze",
+              route: "Depuis (0, 0) : avance de 2 cases sur l'axe des x puis monte de 3 cases sur l'axe des y vers la Porte de Bronze (2, 3) !"
+            };
+          }
+          if (!state.unlockedDoors["2"]) {
+            return {
+              c: 4, r: 1, label: "(4, 6)", name: "Porte d'Argent",
+              route: "Depuis (2, 3) : avance de 2 cases sur l'axe des x puis monte de 3 cases sur l'axe des y vers la Porte d'Argent (4, 6) !"
+            };
+          }
+          if (!state.unlockedDoors["3"]) {
+            return {
+              c: 6, r: 5, label: "(6, 2)", name: "Porte Royale",
+              route: "Depuis (4, 6) : avance de 2 cases sur l'axe des x puis descends de 4 cases sur l'axe des y vers la Porte Royale (6, 2) !"
+            };
+          }
+          return {
+            c: 8, r: 1, label: "(8, 6)", name: "Princesse",
+            route: "Depuis (6, 2) : avance de 2 cases sur l'axe des x puis monte de 4 cases sur l'axe des y vers la Princesse en (8, 6) !"
+          };
+        }
+        return {
+          c: step.target.c,
+          r: step.target.r,
+          label: toCoordLabel(step.target.c, step.target.r),
+          name: "Trésor",
+          route: step.prompt
+        };
+      }
+
+      /* =====================================================================
+         9. INTERFACE HUD, INVENTAIRE, COEURS & BOUSSOLE
+         ===================================================================== */
+      function renderInventoryBar() {
+        dom.keysRow.innerHTML = KEY_ORDER.map((id) => {
+          const owned = state.inventory[id] ? "owned" : "";
+          return `<span class="inv-slot ${owned}" title="${ITEMS[id].label}">${getItemSVG(id)}</span>`;
+        }).join("");
+
+        dom.treasuresRow.innerHTML = TREASURE_ORDER.map((id) => {
+          const owned = state.inventory[id] ? "owned" : "";
+          return `<span class="inv-slot ${owned}" title="${ITEMS[id].label}">${getItemSVG(id)}</span>`;
+        }).join("");
+      }
+
+      function renderHearts() {
+        let html = "";
+        for (let i = 0; i < MAX_HEARTS; i++) {
+          const full = i < state.hearts;
+          html += `<svg class="heart-icon ${full ? "" : "empty"}" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 21s-7-4.5-9.2-8.7C1.1 8.8 3.1 5 6.8 5c2.1 0 3.7 1.1 5.2 2.9C13.5 6.1 15.1 5 17.2 5c3.7 0 5.7 3.8 4 7.3C19 16.5 12 21 12 21z"
+              fill="${full ? "#ff4765" : "#495775"}" stroke="#fff0f3" stroke-width="1.4"/>
+            ${full ? '<circle cx="8" cy="9" r="1.6" fill="#ffbac6"/>' : ""}
+          </svg>`;
+        }
+        dom.hudHearts.innerHTML = html;
+      }
+
+      function updateHUD() {
+        dom.hudLevel.textContent = `${state.levelIdx + 1}/${LEVELS.length}`;
+        dom.hudScore.textContent = String(state.score);
+        dom.hudGold.textContent = String(state.gold);
+
+        if (state.mode === "title") {
+          dom.zoneName.textContent = "Royaume de Cardinale";
+          dom.zoneStep.textContent = "Aventure 16 bits";
+          dom.hudPos.textContent = "--";
+          dom.hudTarget.textContent = "--";
+          dom.zoneTarget.textContent = "CIBLE : --";
+          dom.dialogTarget.style.display = "none";
+          dom.targetHeroBar.classList.add("hidden");
+          return;
+        }
+
+        const lvl = getCurrentLevel();
+        const info = getActiveTargetInfo();
+        dom.zoneName.textContent = lvl.zoneName;
+        dom.zoneStep.textContent = `Lieu ${state.levelIdx + 1}/${LEVELS.length}`;
+        dom.hudPos.textContent = toCoordLabel(state.player.c, state.player.r);
+        dom.hudTarget.textContent = info.label;
+        dom.zoneTarget.textContent = lvl.isLabyrinth && info.label !== "(8, 6)"
+          ? `CIBLE : ${info.label} → (8, 6)`
+          : `CIBLE : ${info.label}`;
+        dom.targetHeroBar.classList.remove("hidden");
+        dom.targetHeroCoord.textContent = info.label;
+        dom.dialogTarget.style.display = "inline-block";
+        dom.dialogTarget.textContent = `CIBLE : ${info.label}`;
+      }
+
+      function updateCompassBlinkClasses() {
+        const active = state.compassBlinkTimer > 0;
+        ["N", "S", "E", "O"].forEach((d) => {
+          dom.comp[d].classList.toggle("blink", active && state.compassBlinkDirs.includes(d));
+        });
+      }
+
+      function blinkCompass(dirs, duration = 2.8) {
+        state.compassBlinkDirs = dirs.slice();
+        state.compassBlinkTimer = duration;
+        updateCompassBlinkClasses();
+      }
+
+      function grantRewards(goldAmount, itemIds) {
+        if (goldAmount > 0) state.gold += goldAmount;
+        if (Array.isArray(itemIds)) {
+          itemIds.forEach((id) => {
+            if (ITEMS[id]) state.inventory[id] = true;
+          });
+        }
+        renderInventoryBar();
+        updateHUD();
+      }
+
+      /* =====================================================================
+         10. DIALOGUES MACHINE À ÉCRIRE & QUIZ D'ÉTAPE
+         ===================================================================== */
+      function clearDialogTimer() {
+        if (state.dialog.timer !== null) {
+          clearInterval(state.dialog.timer);
+          state.dialog.timer = null;
+        }
+      }
+
+      function setDialog(text, speaker = "GUIDE", onComplete = null) {
+        clearDialogTimer();
+        hideCoordinateQuiz();
+        state.dialog.token++;
+        const myToken = state.dialog.token;
+        state.dialog.fullText = text;
+        state.dialog.shownCount = 0;
+        state.dialog.typing = true;
+        state.dialog.onComplete = onComplete;
+        dom.dialogSpeaker.textContent = speaker;
+        dom.dialogText.textContent = "";
+        dom.dialogCursor.style.visibility = "hidden";
+
+        state.dialog.timer = window.setInterval(() => {
+          if (state.dialog.token !== myToken) {
+            clearDialogTimer();
+            return;
+          }
+          state.dialog.shownCount += 2;
+          if (state.dialog.shownCount >= state.dialog.fullText.length) {
+            finishTypingImmediate();
+          } else {
+            dom.dialogText.textContent = state.dialog.fullText.slice(0, state.dialog.shownCount);
+            if (state.dialog.shownCount % 6 === 0) audio.playTypeBlip();
+          }
+        }, 20);
+      }
+
+      function finishTypingImmediate() {
+        clearDialogTimer();
+        dom.dialogText.textContent = state.dialog.fullText;
+        state.dialog.typing = false;
+        dom.dialogCursor.style.visibility = "visible";
+        const cb = state.dialog.onComplete;
+        state.dialog.onComplete = null;
+        if (typeof cb === "function") cb();
+      }
+
+      function showCoordinateQuiz(correct, choices) {
+        dom.quizRow.innerHTML = "";
+        const shuffled = shuffleArray(choices);
+        shuffled.forEach((choice) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "quiz-btn";
+          btn.textContent = choice;
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            handleQuizAnswer(choice, correct);
+          });
+          dom.quizRow.appendChild(btn);
+        });
+      }
+
+      function hideCoordinateQuiz() {
+        dom.quizRow.innerHTML = "";
+      }
+
+      /* =====================================================================
+         11. POLICE BITMAP 5×7 POUR LES AXES CARTÉSIENS (0–9, x, y)
+         ===================================================================== */
+      const FONT_5X7 = {
+        "0": ["01110", "10011", "10101", "10101", "11001", "10001", "01110"],
+        "1": ["00100", "01100", "00100", "00100", "00100", "00100", "01110"],
+        "2": ["01110", "10001", "00001", "00110", "01000", "10000", "11111"],
+        "3": ["11110", "00001", "00001", "01110", "00001", "00001", "11110"],
+        "4": ["00010", "00110", "01010", "10010", "11111", "00010", "00010"],
+        "5": ["11111", "10000", "10000", "11110", "00001", "00001", "11110"],
+        "6": ["01110", "10000", "10000", "11110", "10001", "10001", "01110"],
+        "7": ["11111", "00001", "00010", "00100", "01000", "01000", "01000"],
+        "8": ["01110", "10001", "10001", "01110", "10001", "10001", "01110"],
+        "9": ["01110", "10001", "10001", "01111", "00001", "00001", "01110"],
+        "x": ["00000", "00000", "10001", "01010", "00100", "01010", "10001"],
+        "y": ["00000", "00000", "10001", "10001", "01111", "00001", "01110"]
+      };
+
+      function px(x, y, w, h, color) {
+        ctx.fillStyle = color;
+        ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+      }
+
+      function drawBitmapChar(ch, x, y, color) {
+        const glyph = FONT_5X7[ch];
+        if (!glyph) return;
+        ctx.fillStyle = color;
+        for (let row = 0; row < glyph.length; row++) {
+          for (let col = 0; col < 5; col++) {
+            if (glyph[row].charAt(col) === "1") {
+              ctx.fillRect(x + col, y + row, 1, 1);
+            }
+          }
+        }
+      }
+
+      /* =====================================================================
+         12. RENDU PIXEL ART 16 BITS (TUILES 24×24, PERSONNAGES, EFFETS)
+         ===================================================================== */
+      function drawGrass(x, y, c, r, isForest = false) {
+        const h = tileHash(c, r, 3);
+        const base = isForest ? "#3b7d39" : "#58a642";
+        const hi = isForest ? "#4e9947" : "#71c253";
+        const mid = isForest ? "#316930" : "#4b9138";
+        const lo = isForest ? "#224d24" : "#3a732d";
+
+        px(x, y, 24, 24, base);
+        if ((c + r) % 2 === 0) {
+          px(x + 2, y + 3, 4, 2, hi);
+          px(x + 15, y + 14, 4, 2, hi);
+          px(x + 9, y + 19, 3, 1, mid);
+        } else {
+          px(x + 5, y + 16, 4, 2, hi);
+          px(x + 14, y + 4, 4, 2, mid);
+          px(x + 2, y + 11, 3, 1, hi);
+        }
+        if (isForest && h < 0.28) {
+          px(x + 4, y + 6, 12, 8, "rgba(180, 245, 130, 0.14)");
+        }
+
+        if (h > 0.28) {
+          px(x + 4, y + 9, 1, 3, lo);
+          px(x + 5, y + 7, 1, 4, hi);
+          px(x + 6, y + 9, 1, 2, lo);
+        }
+        if (h > 0.56) {
+          px(x + 17, y + 7, 1, 3, lo);
+          px(x + 18, y + 5, 1, 4, hi);
+          px(x + 19, y + 8, 1, 2, lo);
+        }
+
+        if (h > 0.78) {
+          const sway = Math.floor(state.time * 1.8 + c * 0.7) % 2;
+          const fx = x + 10 + sway;
+          const fy = y + 14;
+          if (isForest && h > 0.88) {
+            px(fx, fy + 2, 2, 2, "#f0dfc2");
+            px(fx - 1, fy, 4, 2, "#e04854");
+            px(fx, fy, 1, 1, "#fff2cf");
+            px(fx - 2, fy - 1, 6, 5, "rgba(255, 220, 140, 0.16)");
+          } else {
+            const pet = h > 0.9 ? "#fff5ad" : h > 0.84 ? "#ff99b8" : "#a8e6ff";
+            px(fx - 1, fy, 4, 2, pet);
+            px(fx, fy - 1, 2, 4, pet);
+            px(fx, fy, 2, 2, "#f5be2e");
+          }
+        }
+      }
+
+      function drawPath(map, x, y, c, r, isForest = false) {
+        drawGrass(x, y, c, r, isForest);
+        const conn = (dc, dr) => {
+          const ch = getTile(map, c + dc, r + dr);
+          return ch === T.PATH || ch === T.BRIDGE || ch === T.VILLAGE;
+        };
+        const n = conn(0, -1), s = conn(0, 1), w = conn(-1, 0), e = conn(1, 0);
+        const border = "#8f6231";
+        const main = "#d9b06a";
+        const hi = "#ecc886";
+        const dot = "#bd8c46";
+
+        px(x + 3, y + 3, 18, 18, border);
+        if (n) px(x + 3, y, 18, 4, border);
+        if (s) px(x + 3, y + 20, 18, 4, border);
+        if (w) px(x, y + 3, 4, 18, border);
+        if (e) px(x + 20, y + 3, 4, 18, border);
+
+        px(x + 4, y + 4, 16, 16, main);
+        if (n) px(x + 4, y, 16, 5, main);
+        if (s) px(x + 4, y + 19, 16, 5, main);
+        if (w) px(x, y + 4, 5, 16, main);
+        if (e) px(x + 19, y + 4, 5, 16, main);
+
+        px(x + 6, y + 7, 3, 2, hi);
+        px(x + 14, y + 14, 3, 2, hi);
+        px(x + 9, y + 16, 2, 1, dot);
+        px(x + 16, y + 8, 2, 1, dot);
+      }
+
+      function drawWater(map, x, y, c, r, isCave = false) {
+        const frame = Math.floor(state.time * 2.8) % 6;
+        const deep = isCave ? "#133059" : "#1f6eb3";
+        const mid = isCave ? "#1d4b82" : "#2d89cf";
+        const hi = isCave ? "#47b5d9" : "#78c8ff";
+        const foam = isCave ? "#9df3ff" : "#e3f7ff";
+
+        px(x, y, 24, 24, mid);
+        px(x, y + 19, 24, 5, deep);
+
+        const off = (frame * 3 + c * 5 + r * 7) % 18;
+        px(x + off, y + 5, 6, 2, hi);
+        px(x + ((off + 10) % 17), y + 12, 6, 2, hi);
+        px(x + ((off + 5) % 18), y + 18, 4, 1, isCave ? "#347aa8" : "#4ca4e8");
+        if (frame % 2 === 0) px(x + 4, y + 17, 4, 1, foam);
+        else px(x + 15, y + 3, 3, 1, foam);
+
+        if (tileHash(c, r, 53) > 0.72 && Math.floor(state.time * 5 + c * 2) % 6 === 0) {
+          px(x + 11, y + 9, 2, 2, "#ffffff");
+          px(x + 10, y + 10, 4, 1, foam);
+        }
+
+        if (getTile(map, c, r - 1) !== T.WATER) {
+          px(x, y, 24, 3, isCave ? "#25314a" : "#6e4e2a");
+          px(x, y + 3, 24, 2, foam);
+        }
+        if (getTile(map, c, r + 1) !== T.WATER) px(x, y + 21, 24, 3, foam);
+        if (getTile(map, c - 1, r) !== T.WATER) px(x, y, 2, 24, foam);
+        if (getTile(map, c + 1, r) !== T.WATER) px(x + 22, y, 2, 24, foam);
+
+        if (!isCave && tileHash(c, r, 31) > 0.85) {
+          const ly = y + 9 + (frame % 2);
+          px(x + 8, ly, 7, 5, "#2b8a3e");
+          px(x + 9, ly + 1, 5, 3, "#52bf56");
+          px(x + 12, ly, 2, 2, "#ff99b8");
+        }
+      }
+
+      function drawBridge(map, x, y, c, r) {
+        drawWater(map, x, y, c, r, false);
+        px(x + 2, y, 20, 24, "rgba(10, 22, 42, 0.36)");
+        px(x + 2, y, 2, 24, "#4f2e15");
+        px(x + 20, y, 2, 24, "#4f2e15");
+        px(x + 4, y, 16, 24, "#8c572b");
+        for (let py = 1; py < 24; py += 4) {
+          px(x + 4, y + py, 16, 3, "#b57a40");
+          px(x + 5, y + py, 14, 1, "#d19b5e");
+          px(x + 5, y + py + 1, 1, 1, "#40240e");
+          px(x + 18, y + py + 1, 1, 1, "#40240e");
+        }
+        // Poteaux de rambarde
+        px(x + 1, y + 1, 3, 4, "#6e401d");
+        px(x + 20, y + 1, 3, 4, "#6e401d");
+        px(x + 1, y + 19, 3, 4, "#6e401d");
+        px(x + 20, y + 19, 3, 4, "#6e401d");
+        px(x + 1, y + 1, 3, 1, "#cfa065");
+        px(x + 20, y + 1, 3, 1, "#cfa065");
+      }
+
+      function drawTree(x, y, c, r, isForest = false) {
+        drawGrass(x, y, c, r, isForest);
+        const sway = Math.round(Math.sin(state.time * 1.6 + c * 0.9 + r * 0.5) * 0.65);
+        px(x + 3, y + 17, 18, 6, "rgba(14, 24, 14, 0.34)");
+        px(x + 9, y + 14, 6, 8, "#4f3119");
+        px(x + 10, y + 15, 2, 6, "#784d2a");
+
+        const dk = isForest ? "#153d22" : "#1f5425";
+        const md = isForest ? "#226334" : "#2f7d32";
+        const lt = isForest ? "#3b8f48" : "#53b046";
+        const hi = isForest ? "#70cf6d" : "#8ce065";
+
+        px(x + 2 + sway, y + 6, 20, 11, dk);
+        px(x + 4 + sway, y + 2, 16, 13, dk);
+        px(x + 3 + sway, y + 6, 18, 9, md);
+        px(x + 5 + sway, y + 3, 14, 10, md);
+        px(x + 5 + sway, y + 4, 11, 6, lt);
+        px(x + 7 + sway, y + 3, 7, 3, hi);
+        px(x + 14 + sway, y + 8, 3, 2, lt);
+        if (tileHash(c, r, 17) > 0.72) {
+          px(x + 7 + sway, y + 9, 2, 2, "#ff6b6b");
+          px(x + 14 + sway, y + 6, 2, 2, "#ff6b6b");
+        }
+      }
+
+      function drawVillage(x, y, c, r) {
+        drawGrass(x, y, c, r, false);
+        px(x + 1, y + 18, 22, 6, "rgba(18, 24, 16, 0.36)");
+        px(x + 8, y + 21, 8, 3, "#b8b0a0");
+        px(x + 9, y + 22, 6, 1, "#e6dec8");
+        px(x + 2, y + 11, 20, 11, "#382214");
+        px(x + 3, y + 12, 18, 9, "#f5e6c4");
+        px(x + 3, y + 12, 18, 2, "#d1bf9a");
+        px(x + 3, y + 12, 1, 9, "#734624");
+        px(x + 20, y + 12, 1, 9, "#734624");
+
+        // Cheminée & fumée animée
+        px(x + 16, y + 1, 4, 7, "#634e44");
+        px(x + 16, y, 4, 2, "#8c7063");
+        for (let s = 0; s < 3; s++) {
+          const sp = (state.time * 2.2 + s * 1.1) % 3.3;
+          const sx = x + 17 + Math.sin(state.time * 2 + s * 2) * 1.5;
+          const sy = y - 1 - sp * 3;
+          px(sx, sy, 2 + (s % 2), 2, `rgba(255,252,245,${(0.76 - sp * 0.2).toFixed(2)})`);
+        }
+
+        // Toit tuilé rouge
+        px(x, y + 8, 24, 5, "#6b1b18");
+        px(x + 2, y + 5, 20, 5, "#9e2b24");
+        px(x + 4, y + 2, 16, 4, "#c93f32");
+        px(x + 6, y + 1, 12, 2, "#eb6954");
+        for (let tx = 2; tx < 22; tx += 4) {
+          px(x + tx, y + 9, 2, 2, "#b5362b");
+          px(x + tx, y + 6, 2, 2, "#db4f3e");
+        }
+
+        // Porte cintrée & lanterne
+        px(x + 9, y + 14, 6, 8, "#381f0e");
+        px(x + 10, y + 15, 4, 7, "#824c23");
+        px(x + 13, y + 18, 1, 1, "#ffd454");
+        const lSway = Math.round(Math.sin(state.time * 3.2));
+        px(x + 8 + lSway * 0.5, y + 15, 2, 3, "#ffe87a");
+
+        // Fenêtres dorées allumées + halo chaleureux
+        px(x + 5, y + 14, 3, 4, "#3b2312");
+        px(x + 5, y + 14, 2, 3, "#ffdf75");
+        px(x + 16, y + 14, 3, 4, "#3b2312");
+        px(x + 16, y + 14, 2, 3, "#ffdf75");
+        ctx.save();
+        ctx.fillStyle = `rgba(255, 224, 120, ${(0.14 + 0.05 * Math.sin(state.time * 5)).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(x + 12, y + 17, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Jardinière
+        px(x + 4, y + 19, 4, 2, "#358732");
+        px(x + 5, y + 18, 1, 1, "#ff738f");
+        px(x + 7, y + 18, 1, 1, "#fff275");
+      }
+
+      function drawWoodFloor(x, y, c, r) {
+        const base = (c + r) % 2 === 0 ? "#8c5b34" : "#80512c";
+        px(x, y, 24, 24, base);
+        for (let py = 0; py < 24; py += 6) {
+          px(x, y + py, 24, 1, "#59351b");
+          px(x + ((py * 2 + c * 7) % 18), y + py + 1, 1, 5, "#5e381d");
+          px(x + 2, y + py + 2, 8, 1, "rgba(255, 220, 175, 0.14)");
+        }
+      }
+
+      function drawCarpet(x, y, theme) {
+        const isPalace = theme === "palace";
+        const isLab = theme === "labyrinth";
+        if (isPalace) {
+          px(x, y, 24, 24, "#9e1c34");
+          px(x + 2, y + 2, 20, 20, "#c92c46");
+          px(x + 3, y + 3, 18, 18, "#d93b56");
+          px(x + 1, y + 1, 22, 1, "#ffd454");
+          px(x + 1, y + 22, 22, 1, "#ffd454");
+          px(x + 10, y + 10, 4, 4, "#f7c23e");
+          px(x + 11, y + 11, 2, 2, "#fff5b8");
+        } else if (isLab) {
+          px(x, y, 24, 24, "#2c5e3a");
+          px(x + 2, y + 2, 20, 20, "#3b7d4c");
+          px(x + 5, y + 5, 14, 14, "#4b945d");
+          px(x + 9, y + 10, 2, 2, "#8ee08e");
+          px(x + 15, y + 14, 2, 1, "#c7ffb5");
+        } else {
+          px(x, y, 24, 24, "#7a2330");
+          px(x + 2, y + 2, 20, 20, "#b03245");
+          px(x + 4, y + 4, 16, 16, "#cf4459");
+          px(x + 2, y + 2, 20, 1, "#ffd466");
+          px(x + 2, y + 21, 20, 1, "#ffd466");
+          px(x + 10, y + 10, 4, 4, "#ffd466");
+        }
+      }
+
+      function drawWoodWall(x, y, hasWindow = false, hasFire = false) {
+        px(x, y, 24, 24, "#4a2c16");
+        px(x, y + 1, 24, 4, "#784c27");
+        px(x, y + 6, 24, 14, "#633c1e");
+        px(x, y + 20, 24, 4, "#361e0d");
+        for (let wx = 4; wx < 24; wx += 8) px(x + wx, y + 5, 1, 15, "#3b210e");
+        if (hasWindow) {
+          px(x + 5, y + 5, 14, 13, "#361e0d");
+          px(x + 7, y + 7, 10, 9, "#7cc8ff");
+          px(x + 7, y + 7, 10, 3, "#d4f2ff");
+          px(x + 11, y + 7, 2, 9, "#4a2c16");
+          px(x + 7, y + 11, 10, 2, "#4a2c16");
+        }
+        if (hasFire) {
+          px(x + 3, y + 3, 18, 21, "#5c5752");
+          px(x + 5, y + 5, 14, 17, "#7d776f");
+          px(x + 7, y + 11, 10, 11, "#1e1612");
+          const fl = Math.floor(state.time * 9) % 3;
+          px(x + 8, y + 16, 8, 5, "#cf3a19");
+          px(x + 9, y + 13 + (fl % 2), 6, 6, "#ff871f");
+          px(x + 10, y + 14 + (fl === 1 ? 1 : 0), 4, 4, "#fff285");
+          ctx.save();
+          ctx.fillStyle = `rgba(255, 180, 75, ${(0.18 + 0.06 * Math.sin(state.time * 12)).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(x + 12, y + 18, 16, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      function drawBookshelf(x, y, c, r) {
+        drawWoodFloor(x, y, c, r);
+        px(x + 1, y + 1, 22, 22, "#452711");
+        px(x + 3, y + 3, 18, 18, "#6e401d");
+        const colors = ["#d94848", "#3d82d9", "#47a855", "#e0ab36", "#a854d9"];
+        for (let sy = 4; sy <= 14; sy += 7) {
+          px(x + 3, y + sy + 5, 18, 2, "#381e0b");
+          for (let bx = 4; bx < 19; bx += 3) {
+            const col = colors[(bx + sy + c) % colors.length];
+            px(x + bx, y + sy, 2, 5, col);
+          }
+        }
+      }
+
+      function drawTable(x, y, c, r) {
+        drawWoodFloor(x, y, c, r);
+        px(x + 2, y + 15, 20, 7, "rgba(0,0,0,0.3)");
+        px(x + 3, y + 14, 3, 8, "#472913");
+        px(x + 18, y + 14, 3, 8, "#472913");
+        px(x + 2, y + 5, 20, 11, "#5c361a");
+        px(x + 3, y + 6, 18, 8, "#a66d3c");
+        // Carte au trésor déroulée + encrier
+        px(x + 5, y + 7, 11, 6, "#f5e4b8");
+        px(x + 7, y + 9, 5, 2, "#cf4836");
+        px(x + 17, y + 8, 2, 3, "#2a3554");
+      }
+
+      function drawDesk(x, y, c, r) {
+        drawWoodFloor(x, y, c, r);
+        // Plante en pot décorative dans la maison
+        px(x + 6, y + 17, 12, 5, "rgba(0,0,0,0.28)");
+        px(x + 7, y + 13, 10, 7, "#9e492e");
+        px(x + 6, y + 12, 12, 2, "#c76846");
+        px(x + 6, y + 5, 12, 8, "#296b34");
+        px(x + 8, y + 3, 8, 7, "#4cb852");
+        px(x + 10, y + 4, 3, 3, "#8ce880");
+        px(x + 14, y + 7, 2, 2, "#ff99b8");
+      }
+
+      function drawCaveFloor(x, y, c, r, glowing = false) {
+        const base = glowing ? "#2b4263" : ((c + r) % 2 === 0 ? "#242e47" : "#1f273d");
+        px(x, y, 24, 24, base);
+        if (glowing) {
+          px(x + 3, y + 3, 18, 18, "#395e8a");
+          px(x + 7, y + 7, 10, 10, "#4ecce0");
+          px(x + 9, y + 9, 6, 6, "#b8f7ff");
+        } else {
+          px(x + 4, y + 6, 4, 2, "#324061");
+          px(x + 15, y + 16, 4, 2, "#141a2b");
+        }
+      }
+
+      function drawCaveWall(x, y) {
+        px(x, y, 24, 24, "#12172b");
+        px(x + 1, y + 1, 22, 16, "#2a3554");
+        px(x + 2, y + 2, 20, 6, "#3f4f78");
+        px(x + 3, y + 17, 18, 5, "#1b2238");
+        px(x + 6, y + 9, 4, 2, "#516596");
+        px(x + 15, y + 12, 3, 2, "#1a2238");
+      }
+
+      function drawCrystal(x, y, c, r) {
+        drawCaveFloor(x, y, c, r, false);
+        const pulse = Math.floor(state.time * 4 + c + r) % 2;
+        const glow = pulse === 0 ? "#85f7ff" : "#56cde0";
+        ctx.save();
+        ctx.fillStyle = "rgba(86, 205, 224, 0.24)";
+        ctx.beginPath();
+        ctx.arc(x + 12, y + 13, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        px(x + 8, y + 4, 8, 16, "#2b79a8");
+        px(x + 10, y + 2, 4, 18, glow);
+        px(x + 4, y + 10, 5, 10, "#419dc2");
+        px(x + 15, y + 11, 5, 9, "#7d5fd9");
+        px(x + 11, y + 4, 2, 6, "#ffffff");
+      }
+
+      function drawPalaceFloor(x, y, c, r) {
+        const light = (c + r) % 2 === 0;
+        px(x, y, 24, 24, light ? "#e8e3d8" : "#cfc7ba");
+        px(x, y, 24, 1, "#f7f3eb");
+        px(x + 1, y + 1, 22, 1, light ? "#ffffff" : "#ded7cb");
+      }
+
+      function drawPalaceWall(x, y) {
+        px(x, y, 24, 24, "#665c52");
+        px(x + 1, y + 1, 22, 18, "#ded8cc");
+        px(x + 2, y + 2, 20, 4, "#f7f3eb");
+        px(x, y + 19, 24, 5, "#b8963e");
+        px(x + 2, y + 20, 20, 2, "#ffe078");
+      }
+
+      /* Fenêtre cintrée en vitrail lumineux pour le Palais Royal */
+      function drawPalaceWindow(x, y) {
+        drawPalaceWall(x, y);
+        px(x + 4, y + 3, 16, 15, "#7d5b20");
+        px(x + 6, y + 2, 12, 15, "#ffd454");
+        // Vitrail bleu royal et doré
+        px(x + 7, y + 4, 10, 11, "#2f6db8");
+        px(x + 8, y + 4, 8, 5, "#6bc4ff");
+        px(x + 9, y + 10, 6, 4, "#ffe280");
+        px(x + 11, y + 3, 2, 12, "#d4a635");
+        px(x + 7, y + 9, 10, 2, "#d4a635");
+        // Reflet et rebord
+        px(x + 8, y + 5, 2, 3, "#e6f8ff");
+        px(x + 3, y + 17, 18, 2, "#f7f3eb");
+      }
+
+      /* Grande porte royale en bois et or sur la façade nord du château */
+      function drawPalaceDoor(x, y) {
+        drawPalaceWall(x, y);
+        px(x + 2, y + 2, 20, 22, "#5e3e12");
+        px(x + 4, y + 1, 16, 23, "#c9972c");
+        // Double battant en bois sculpté
+        px(x + 5, y + 4, 14, 20, "#6e3819");
+        px(x + 6, y + 5, 5, 18, "#8f4b23");
+        px(x + 13, y + 5, 5, 18, "#8f4b23");
+        px(x + 11, y + 4, 2, 20, "#381c0c");
+        // Arche dorée et anneaux
+        px(x + 7, y + 3, 10, 2, "#ffe680");
+        px(x + 9, y + 14, 2, 2, "#ffd454");
+        px(x + 13, y + 14, 2, 2, "#ffd454");
+        px(x + 6, y + 8, 12, 1, "#381c0c");
+        px(x + 6, y + 19, 12, 1, "#381c0c");
+      }
+
+      /* Seuil d'entrée royal praticable au point (0, 0) */
+      function drawPalaceEntry(x, y, c, r) {
+        drawPalaceFloor(x, y, c, r);
+        px(x, y, 3, 24, "#a8832c");
+        px(x + 21, y, 3, 24, "#a8832c");
+        px(x + 1, y + 1, 1, 22, "#ffe680");
+        px(x + 22, y + 1, 1, 22, "#ffe680");
+        px(x + 4, y + 2, 16, 20, "#a8243a");
+        px(x + 5, y + 3, 14, 18, "#cf3852");
+        px(x + 3, y + 20, 18, 3, "#ffd454");
+      }
+
+      function drawStatue(x, y, c, r) {
+        drawPalaceFloor(x, y, c, r);
+        px(x + 4, y + 17, 16, 6, "rgba(0,0,0,0.32)");
+        // Socle royal en marbre et or
+        px(x + 4, y + 14, 16, 7, "#806024");
+        px(x + 5, y + 15, 14, 5, "#e6b845");
+        px(x + 6, y + 16, 12, 2, "#fff0a8");
+        // Silhouette dorée d'ange/chevalier ailé
+        px(x + 3, y + 7, 5, 5, "#f5efe1");
+        px(x + 16, y + 7, 5, 5, "#f5efe1");
+        px(x + 8, y + 6, 8, 9, "#e8c456");
+        px(x + 9, y + 7, 6, 6, "#fff2b2");
+        px(x + 9, y + 2, 6, 4, "#f5efe1");
+        px(x + 10, y + 1, 4, 2, "#ffd454");
+      }
+
+      function drawPalaceTorch(x, y, c, r) {
+        drawPalaceFloor(x, y, c, r);
+        px(x + 5, y + 18, 14, 5, "rgba(0,0,0,0.28)");
+        // Grand flambeau royal doré
+        px(x + 9, y + 12, 6, 9, "#8c5c16");
+        px(x + 10, y + 12, 4, 8, "#e6b640");
+        px(x + 6, y + 9, 12, 4, "#b87f1e");
+        px(x + 7, y + 10, 10, 2, "#ffd454");
+        const fl = Math.floor(state.time * 10) % 3;
+        px(x + 8, y + 4 + (fl % 2), 8, 6, "#e84a27");
+        px(x + 9, y + 2 + (fl === 1 ? 1 : 0), 6, 6, "#ffa024");
+        px(x + 10, y + 3, 4, 4, "#fff69e");
+        ctx.save();
+        ctx.fillStyle = `rgba(255, 210, 90, ${(0.22 + 0.08 * Math.sin(state.time * 11)).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(x + 12, y + 6, 15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawPillar(x, y, c, r) {
+        drawPalaceFloor(x, y, c, r);
+        px(x + 4, y + 18, 16, 5, "rgba(0,0,0,0.3)");
+        px(x + 5, y + 16, 14, 5, "#9c8f7e");
+        px(x + 6, y + 17, 12, 3, "#e8e0d0");
+        px(x + 7, y + 4, 10, 13, "#cfc6b6");
+        px(x + 8, y + 4, 4, 13, "#f7f3eb");
+        px(x + 15, y + 4, 2, 13, "#9c9180");
+        px(x + 5, y + 1, 14, 4, "#b8963e");
+        px(x + 6, y + 2, 12, 2, "#ffe078");
+      }
+
+      function drawFountain(x, y, c, r, theme = "village") {
+        if (theme === "cavern") drawCaveFloor(x, y, c, r, false);
+        else if (theme === "palace") drawPalaceFloor(x, y, c, r);
+        else drawGrass(x, y, c, r, theme === "forest");
+
+        px(x + 2, y + 17, 20, 6, "rgba(10,18,24,0.34)");
+        px(x + 2, y + 10, 20, 11, "#5c6778");
+        px(x + 3, y + 8, 18, 11, "#b4becc");
+        px(x + 5, y + 10, 14, 7, theme === "cavern" ? "#26a8c9" : "#3a9be0");
+
+        const anim = Math.floor(state.time * 6) % 3;
+        px(x + 10, y + 6, 4, 8, "#cfd7e3");
+        px(x + 11, y + 2 + anim, 2, 5, "#e6faff");
+        px(x + 8, y + 5 + (anim === 1 ? 1 : 0), 2, 2, "#b5f2ff");
+        px(x + 14, y + 5 + (anim === 2 ? 1 : 0), 2, 2, "#b5f2ff");
+        px(x + 7, y + 13, 10, 2, "#a3ecff");
+      }
+
+      function drawRock(x, y, c, r, theme = "village") {
+        drawGrass(x, y, c, r, theme === "forest");
+        px(x + 3, y + 17, 18, 5, "rgba(10,14,18,0.34)");
+        px(x + 3, y + 8, 18, 12, "#464d59");
+        px(x + 5, y + 5, 14, 13, "#6d7687");
+        px(x + 6, y + 6, 10, 5, "#9ea9bd");
+        px(x + 7, y + 7, 5, 2, "#d1d9e8");
+        px(x + 4, y + 13, 4, 3, "#498c3e");
+        px(x + 15, y + 15, 3, 2, "#498c3e");
+      }
+
+      function drawHedge(x, y, c, r) {
+        const h = tileHash(c, r, 41);
+        px(x, y, 24, 24, "#12301a");
+        px(x + 1, y + 1, 22, 20, "#1f592c");
+        px(x + 2, y + 2, 20, 12, "#2f7d40");
+        px(x + 3, y + 2, 18, 5, "#4ca657");
+        px(x, y + 20, 24, 4, "#0d2413");
+        if (h > 0.6) {
+          px(x + 6, y + 7, 2, 2, "#ff8eb8");
+          px(x + 15, y + 10, 2, 2, "#fff29e");
+        }
+      }
+
+      function drawLockedDoor(x, y, doorChar) {
+        drawCarpet(x, y, "labyrinth");
+        if (isDoorOpen(doorChar)) {
+          px(x, y, 3, 24, "#c9972c");
+          px(x + 21, y, 3, 24, "#c9972c");
+          px(x + 3, y + 1, 18, 3, "#ffe88a");
+          return;
+        }
+        const pal = {
+          "1": { main: "#bf6f36", hi: "#eba060", lock: "#ffd44a", aura: "rgba(235, 160, 96, 0.28)" },
+          "2": { main: "#788fae", hi: "#c2d4f0", lock: "#ffffff", aura: "rgba(194, 212, 240, 0.30)" },
+          "3": { main: "#a3284b", hi: "#ffd454", lock: "#fff29e", aura: "rgba(255, 212, 84, 0.32)" }
+        }[doorChar];
+
+        const pulse = Math.floor(state.time * 4) % 2;
+        ctx.save();
+        ctx.fillStyle = pal.aura;
+        ctx.beginPath();
+        ctx.arc(x + 12, y + 12, 13 + pulse * 1.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        px(x + 1, y + 1, 22, 22, "#241914");
+        px(x + 3, y + 3, 18, 18, pal.main);
+        px(x + 4, y + 4, 16, 3, pal.hi);
+        const sweep = Math.floor((state.time * 18) % 28) - 4;
+        if (sweep >= 3 && sweep <= 17) {
+          px(x + sweep, y + 4, 2, 16, "rgba(255,255,255,0.28)");
+        }
+        px(x + 11, y + 3, 2, 18, "#382114");
+        px(x + 4, y + 18, 2, 2, pal.hi);
+        px(x + 18, y + 18, 2, 2, pal.hi);
+        px(x + 9, y + 7, 6, 4, pulse === 0 ? pal.lock : "#ffe685");
+        px(x + 8, y + 10, 8, 7, pal.lock);
+        px(x + 11, y + 13, 2, 3, "#2b190d");
+      }
+
+      function drawPrincess(x, y) {
+        drawCarpet(x, y, "labyrinth");
+        const bob = Math.floor(state.time * 3) % 2;
+        const wave = Math.floor(state.time * 5) % 2;
+        ctx.save();
+        ctx.fillStyle = `rgba(255, 190, 225, ${(0.28 + 0.14 * Math.sin(state.time * 4)).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(x + 12, y + 13, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        const ang = state.time * 2.5;
+        px(x + 12 + Math.cos(ang) * 10, y + 10 + Math.sin(ang) * 4, 2, 2, "#fff5ad");
+        px(x + 12 - Math.cos(ang) * 10, y + 10 - Math.sin(ang) * 4, 2, 2, "#ffc2da");
+
+        px(x + 6, y + 12 - bob, 12, 9, "#cf2e6e");
+        px(x + 4, y + 16 - bob, 16, 5, "#f06299");
+        px(x + 9, y + 13 - bob, 6, 8, "#ffc2da");
+        px(x + 17, y + 11 - bob - wave, 2, 4, "#f7cfa8");
+        px(x + 5, y + 12 - bob, 2, 4, "#f7cfa8");
+        px(x + 5, y + 4 - bob, 14, 9, "#f2b82e");
+        px(x + 7, y + 6 - bob, 10, 6, "#f7cfa8");
+        px(x + 9, y + 8 - bob, 2, 2, "#241916");
+        px(x + 13, y + 8 - bob, 2, 2, "#241916");
+        px(x + 11, y + 10 - bob, 2, 1, "#d97a7a");
+        px(x + 7, y + 2 - bob, 10, 3, "#ffe578");
+        px(x + 11, y + 1 - bob, 2, 2, "#ff5c8a");
+
+        const hy = y - 4 - bob;
+        px(x + 9, hy, 2, 2, "#ff5c8a");
+        px(x + 13, hy, 2, 2, "#ff5c8a");
+        px(x + 9, hy + 1, 6, 2, "#ff8ab0");
+        px(x + 10, hy + 3, 4, 1, "#ff5c8a");
+        px(x + 11, hy + 4, 2, 1, "#ff5c8a");
+      }
+
+      function drawChest(x, y, openProgress = 0, popOffset = 0) {
+        const cy = y - popOffset;
+        px(x + 4, y + 17, 16, 5, "rgba(0,0,0,0.34)");
+        if (openProgress >= 0.5) {
+          ctx.save();
+          ctx.fillStyle = `rgba(255, 224, 102, ${(0.28 + 0.14 * Math.sin(state.time * 8)).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(x + 12, cy + 10, 12, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+          // Couvercle ouvert
+          px(x + 4, cy + 3, 16, 6, "#5c3012");
+          px(x + 5, cy + 4, 14, 4, "#9e5c26");
+          px(x + 4, cy + 3, 16, 1, "#ffd454");
+          // Intérieur lumineux
+          px(x + 4, cy + 9, 16, 9, "#3d1e0a");
+          px(x + 5, cy + 10, 14, 7, "#82491b");
+          px(x + 6, cy + 10, 12, 3, "#ffe87a");
+        } else {
+          px(x + 4, cy + 7, 16, 11, "#3d1e0a");
+          px(x + 5, cy + 8, 14, 9, "#9e5c26");
+          px(x + 5, cy + 8, 14, 4, "#bf7436");
+          px(x + 4, cy + 11, 16, 2, "#ffd454");
+          px(x + 10, cy + 10, 4, 4, "#fff29e");
+          px(x + 11, cy + 11, 2, 2, "#6e400c");
+        }
+      }
+
+      function drawStartFlag(x, y) {
+        const wave = Math.floor(state.time * 5) % 2;
+        px(x + 4, y + 17, 10, 3, "rgba(0,0,0,0.28)");
+        px(x + 5, y + 4, 2, 15, "#e6edf5");
+        px(x + 7, y + 5, 7 + wave, 5, "#2d8cff");
+        px(x + 7, y + 6, 5 + wave, 2, "#8fd0ff");
+      }
+
+      function drawHouseDoorGlow(x, y) {
+        const pulse = 0.5 + 0.5 * Math.sin(state.time * 4.2);
+        ctx.save();
+        ctx.fillStyle = `rgba(255, 224, 102, ${(0.22 + pulse * 0.24).toFixed(2)})`;
+        ctx.fillRect(x + 5, y + 3, 14, 16);
+        ctx.restore();
+      }
+
+      function drawPlayer(p) {
+        let bx = p.x;
+        let by = p.y;
+        const idleBreath = !p.moving ? Math.sin(state.time * 4.2) * 0.7 : 0;
+        const bob = p.moving ? Math.round(Math.sin(p.moveT * Math.PI) * 2.6) : 0;
+        const cheer = state.mode === "stepDone" ? Math.abs(Math.sin(state.time * 9)) * 4 : 0;
+        if (p.bumpTimer > 0) {
+          const offset = Math.sin(p.bumpTimer * 44) * 2;
+          if (p.bumpDir === "E") bx += offset;
+          if (p.bumpDir === "O") bx -= offset;
+          if (p.bumpDir === "S") by += offset;
+          if (p.bumpDir === "N") by -= offset;
+        }
+        const digBounce = p.digTimer > 0 ? Math.round(Math.sin((p.digTimer / 0.25) * Math.PI) * 3.5) : 0;
+        by -= bob + digBounce + cheer + idleBreath;
+
+        const shShrink = Math.min(3, Math.round((bob + cheer) * 0.6));
+        px(p.x + 5 + shShrink * 0.5, p.y + 18, 14 - shShrink, 4, "rgba(0,0,0,0.34)");
+
+        const stepL = p.moving ? (p.stepToggle ? -1.5 : 1.5) : 0;
+        const stepR = -stepL;
+        const capeWave = Math.sin(state.time * 7) * 1.2;
+
+        // Cape rouge flottante (derrière le héros sauf vue Nord)
+        if (p.dir !== "N") {
+          px(bx + 6 + capeWave * 0.4, by + 11, 12, 6, "#b8253a");
+        }
+        // Bottes
+        px(bx + 7, by + 17 + stepL, 4, 4, "#4a2a14");
+        px(bx + 13, by + 17 + stepR, 4, 4, "#4a2a14");
+        // Tunique verte & ceinture dorée
+        px(bx + 6, by + 11, 12, 7, "#1e6e36");
+        px(bx + 7, by + 11, 10, 6, "#32a852");
+        px(bx + 6, by + 15, 12, 2, "#4a2a14");
+        px(bx + 10, by + 15, 4, 2, "#ffd454");
+        // Bras
+        px(bx + 4, by + 12 - stepL * 0.5, 2, 4, "#f5caa2");
+        px(bx + 18, by + 12 - stepR * 0.5, 2, 4, "#f5caa2");
+        // Cape rouge (par-dessus en vue Nord)
+        if (p.dir === "N") {
+          px(bx + 6 + capeWave * 0.4, by + 11, 12, 7, "#cf2e44");
+          px(bx + 8 + capeWave * 0.5, by + 12, 8, 5, "#f0566b");
+        }
+        // Tête & cheveux
+        px(bx + 6, by + 3, 12, 9, "#f5caa2");
+        if (p.dir === "S") {
+          px(bx + 5, by + 3, 14, 4, "#6e3f1d");
+          px(bx + 8, by + 7, 2, 2, "#1f1612");
+          px(bx + 14, by + 7, 2, 2, "#1f1612");
+          px(bx + 11, by + 10, 2, 1, "#d97a7a");
+        } else if (p.dir === "N") {
+          px(bx + 5, by + 3, 14, 8, "#6e3f1d");
+        } else if (p.dir === "E") {
+          px(bx + 6, by + 3, 11, 4, "#6e3f1d");
+          px(bx + 14, by + 7, 2, 2, "#1f1612");
+        } else {
+          px(bx + 7, by + 3, 11, 4, "#6e3f1d");
+          px(bx + 8, by + 7, 2, 2, "#1f1612");
+        }
+        // Chapeau d'aventurier + plume dorée
+        px(bx + 5, by + 1, 14, 4, "#1e6e36");
+        px(bx + 7, by - 1, 10, 3, "#32a852");
+        px(bx + 15, by - 2, 3, 3, "#ffe878");
+      }
+
+      function renderMap(lvl) {
+        const isForest = lvl.theme === "forest";
+        const isCave = lvl.theme === "cavern";
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            const ch = lvl.map[r].charAt(c);
+            const x = OFFSET_X + c * TILE;
+            const y = OFFSET_Y + r * TILE;
+            switch (ch) {
+              case T.GRASS: drawGrass(x, y, c, r, isForest); break;
+              case T.PATH: drawPath(lvl.map, x, y, c, r, isForest); break;
+              case T.TREE: drawTree(x, y, c, r, isForest); break;
+              case T.WATER: drawWater(lvl.map, x, y, c, r, isCave); break;
+              case T.BRIDGE: drawBridge(lvl.map, x, y, c, r); break;
+              case T.VILLAGE: drawVillage(x, y, c, r); break;
+              case T.FOUNTAIN: drawFountain(x, y, c, r, lvl.theme); break;
+              case T.ROCK: drawRock(x, y, c, r, lvl.theme); break;
+              case T.LIGHTHOUSE: drawPalaceTorch(x, y, c, r); break;
+              case T.WALL_WOOD: drawWoodWall(x, y, false, false); break;
+              case T.WINDOW_WOOD: drawWoodWall(x, y, true, false); break;
+              case T.FIREPLACE: drawWoodWall(x, y, false, true); break;
+              case T.BOOKSHELF: drawBookshelf(x, y, c, r); break;
+              case T.FLOOR_WOOD: drawWoodFloor(x, y, c, r); break;
+              case T.CARPET: drawCarpet(x, y, lvl.theme); break;
+              case T.TABLE: drawTable(x, y, c, r); break;
+              case T.DESK: drawDesk(x, y, c, r); break;
+              case T.WALL_CAVE: drawCaveWall(x, y); break;
+              case T.CRYSTAL: drawCrystal(x, y, c, r); break;
+              case T.FLOOR_CAVE: drawCaveFloor(x, y, c, r, false); break;
+              case T.PATH_CAVE: drawCaveFloor(x, y, c, r, true); break;
+              case T.WALL_PALACE: drawPalaceWall(x, y); break;
+              case T.PALACE_WINDOW: drawPalaceWindow(x, y); break;
+              case T.PALACE_DOOR: drawPalaceDoor(x, y); break;
+              case T.PALACE_ENTRY: drawPalaceEntry(x, y, c, r); break;
+              case T.FLOOR_PALACE: drawPalaceFloor(x, y, c, r); break;
+              case T.PILLAR: drawPillar(x, y, c, r); break;
+              case T.STATUE: drawStatue(x, y, c, r); break;
+              case T.HEDGE: drawHedge(x, y, c, r); break;
+              case T.DOOR_1:
+              case T.DOOR_2:
+              case T.DOOR_3: drawLockedDoor(x, y, ch); break;
+              case T.PRINCESS: drawPrincess(x, y); break;
+              default: drawGrass(x, y, c, r, isForest);
+            }
+          }
+        }
+      }
+
+      function drawWallAmbientShadows(lvl) {
+        const tallWalls = new Set([
+          T.WALL_WOOD, T.WINDOW_WOOD, T.BOOKSHELF, T.FIREPLACE,
+          T.WALL_CAVE, T.WALL_PALACE, T.PALACE_WINDOW, T.PALACE_DOOR, T.HEDGE
+        ]);
+        ctx.save();
+        ctx.fillStyle = "rgba(8, 12, 22, 0.28)";
+        for (let r = 0; r < ROWS - 1; r++) {
+          for (let c = 0; c < COLS; c++) {
+            if (tallWalls.has(lvl.map[r].charAt(c)) && !tallWalls.has(lvl.map[r + 1].charAt(c))) {
+              ctx.fillRect(OFFSET_X + c * TILE, OFFSET_Y + (r + 1) * TILE, TILE, 5);
+            }
+          }
+        }
+        ctx.restore();
+      }
+
+      function drawOriginMat(x, y) {
+        px(x + 3, y + 16, 18, 6, "rgba(45, 140, 255, 0.28)");
+        px(x + 4, y + 17, 16, 4, "#2d8cff");
+        px(x + 5, y + 18, 14, 2, "#8fd0ff");
+      }
+
+      /* Plan cartésien complet : origine (0, 0) en bas à gauche, x →, y ↑.
+         La case cible n'est JAMAIS surlignée hors indice volontaire. */
+      function drawCoordinateGrid(level, highlightActive = true) {
+        // Bordures sombres autour du plan
+        px(0, 0, CANVAS_W, OFFSET_Y, "#151b2b");
+        px(0, 0, OFFSET_X, CANVAS_H, "#151b2b");
+        px(OFFSET_X + COLS * TILE, 0, RIGHT_W, CANVAS_H, "#151b2b");
+        px(0, OFFSET_Y + ROWS * TILE, CANVAS_W, BOTTOM_H, "#151b2b");
+
+        const pCol = state.player.c;
+        const pRow = state.player.r;
+        const axisX0 = OFFSET_X - 1;
+        const axisY0 = OFFSET_Y + ROWS * TILE;
+        const axisXEnd = OFFSET_X + COLS * TILE + 6;
+        const axisYEnd = OFFSET_Y - 6;
+
+        // Étiquettes de l'axe des x (0 à 9 en bas, de gauche à droite)
+        for (let c = 0; c < COLS; c++) {
+          const isPlayerCol = highlightActive && c === pCol && state.mode !== "title";
+          const isHintCol = state.hintTimer > 0 && state.hintCrosshair && state.hintCrosshair.c === c;
+          const x = OFFSET_X + c * TILE;
+          if (isHintCol && Math.floor(state.time * 7) % 2 === 0) {
+            px(x + 1, axisY0 + 3, TILE - 2, BOTTOM_H - 5, "#ffd454");
+          } else if (isPlayerCol) {
+            px(x + 1, axisY0 + 3, TILE - 2, BOTTOM_H - 5, "#2f4063");
+          }
+          // Petit tiret de graduation sur l'axe x
+          px(x + 11, axisY0, 2, 3, "#ffe89e");
+          const col = isHintCol ? "#1c1500" : isPlayerCol ? "#ffe678" : "#dce6f7";
+          drawBitmapChar(String(c), x + 9, axisY0 + 7, col);
+        }
+
+        // Étiquettes de l'axe des y (0 en bas jusqu'à 7 en haut)
+        for (let r = 0; r < ROWS; r++) {
+          const yCoord = ROWS - 1 - r;
+          const isPlayerRow = highlightActive && r === pRow && state.mode !== "title";
+          const isHintRow = state.hintTimer > 0 && state.hintCrosshair && state.hintCrosshair.r === r;
+          const y = OFFSET_Y + r * TILE;
+          if (isHintRow && Math.floor(state.time * 7) % 2 === 0) {
+            px(2, y + 1, OFFSET_X - 5, TILE - 2, "#ffd454");
+          } else if (isPlayerRow) {
+            px(2, y + 1, OFFSET_X - 5, TILE - 2, "#2f4063");
+          }
+          // Petit tiret de graduation sur l'axe y
+          px(axisX0 - 2, y + 11, 3, 2, "#ffe89e");
+          const col = isHintRow ? "#1c1500" : isPlayerRow ? "#ffe678" : "#dce6f7";
+          drawBitmapChar(String(yCoord), 7, y + 8, col);
+        }
+
+        // Quadrillage discret du plan cartésien
+        ctx.save();
+        ctx.fillStyle = level && level.gridStrong ? "rgba(255, 255, 255, 0.24)" : "rgba(255, 255, 255, 0.13)";
+        for (let c = 1; c < COLS; c++) {
+          ctx.fillRect(OFFSET_X + c * TILE, OFFSET_Y, 1, ROWS * TILE);
+        }
+        for (let r = 1; r < ROWS; r++) {
+          ctx.fillRect(OFFSET_X, OFFSET_Y + r * TILE, COLS * TILE, 1);
+        }
+
+        // Repères d'indice croisés UNIQUEMENT quand le joueur clique sur INDICE
+        if (state.hintTimer > 0 && state.hintCrosshair && Math.floor(state.time * 7) % 2 === 0) {
+          ctx.fillStyle = "rgba(255, 212, 84, 0.22)";
+          ctx.fillRect(OFFSET_X + state.hintCrosshair.c * TILE, OFFSET_Y, TILE, ROWS * TILE);
+          ctx.fillRect(OFFSET_X, OFFSET_Y + state.hintCrosshair.r * TILE, COLS * TILE, TILE);
+        }
+
+        // Axes cartésiens principaux (y vertical ↑, x horizontal →)
+        px(axisX0, axisYEnd, 2, axisY0 - axisYEnd + 2, "#fff0a8");
+        px(axisX0, axisY0, axisXEnd - axisX0, 2, "#fff0a8");
+
+        // Flèche verticale de l'axe des y
+        ctx.fillStyle = "#fff0a8";
+        ctx.beginPath();
+        ctx.moveTo(axisX0 + 1, axisYEnd - 4);
+        ctx.lineTo(axisX0 - 3, axisYEnd + 2);
+        ctx.lineTo(axisX0 + 5, axisYEnd + 2);
+        ctx.closePath();
+        ctx.fill();
+        drawBitmapChar("y", 10, 2, "#ffd454");
+
+        // Flèche horizontale de l'axe des x
+        ctx.beginPath();
+        ctx.moveTo(axisXEnd + 4, axisY0 + 1);
+        ctx.lineTo(axisXEnd - 2, axisY0 - 3);
+        ctx.lineTo(axisXEnd - 2, axisY0 + 5);
+        ctx.closePath();
+        ctx.fill();
+        drawBitmapChar("x", axisXEnd - 2, axisY0 + 8, "#ffd454");
+
+        // Point d'origine (0, 0) discret sur l'intersection des axes
+        px(axisX0 - 2, axisY0 - 1, 5, 5, "#2d8cff");
+        px(axisX0 - 1, axisY0, 3, 3, "#c4f0ff");
+        ctx.restore();
+      }
+
+      function drawTargetBeacon(c, r) {
+        const x = OFFSET_X + c * TILE;
+        const y = OFFSET_Y + r * TILE;
+        const pulse = 0.5 + 0.5 * Math.sin(state.time * 4.5);
+        ctx.save();
+        ctx.fillStyle = `rgba(255, 216, 84, ${(0.12 + pulse * 0.16).toFixed(2)})`;
+        ctx.fillRect(x + 2, y + 2, 20, 20);
+        const col = pulse > 0.5 ? "#fff6a8" : "#ffbe3b";
+        px(x + 1, y + 1, 5, 1, col); px(x + 1, y + 1, 1, 5, col);
+        px(x + 18, y + 1, 5, 1, col); px(x + 22, y + 1, 1, 5, col);
+        px(x + 1, y + 22, 5, 1, col); px(x + 1, y + 18, 1, 5, col);
+        px(x + 18, y + 22, 5, 1, col); px(x + 22, y + 18, 1, 5, col);
+        const sy = y + 4 - Math.round(pulse * 2);
+        px(x + 11, sy, 2, 2, "#fffce0");
+        ctx.restore();
+      }
+
+      function drawHintReticle(c, r) {
+        const x = OFFSET_X + c * TILE;
+        const y = OFFSET_Y + r * TILE;
+        const blink = Math.floor(state.time * 8) % 2 === 0;
+        const col = blink ? "#fff9b8" : "#ff9b3d";
+        px(x - 1, y - 1, 26, 2, col);
+        px(x - 1, y + 23, 26, 2, col);
+        px(x - 1, y - 1, 2, 26, col);
+        px(x + 23, y - 1, 2, 26, col);
+      }
+
+      function drawHintPath() {
+        const lvl = getCurrentLevel();
+        const info = getActiveTargetInfo();
+        const start = { c: state.player.c, r: state.player.r };
+        const goal = { c: info.c, r: info.r };
+        const path = buildLPathXThenY(lvl.map, start, goal) || bfsShortestPath(lvl.map, start, goal);
+        if (!path || path.length < 2) return;
+        ctx.save();
+        for (let i = 1; i < path.length; i++) {
+          const pt = path[i];
+          const wave = Math.sin(state.time * 8 - i * 0.9) * 0.5 + 0.5;
+          ctx.fillStyle = `rgba(255, 232, 110, ${(0.35 + wave * 0.6).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(OFFSET_X + pt.c * TILE + 12, OFFSET_Y + pt.r * TILE + 12, 2.2 + wave * 1.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawBiomeAtmosphere(theme) {
+        ctx.save();
+        const colorMap = {
+          village: "rgba(255, 250, 195, 0.55)",
+          house: "rgba(255, 214, 140, 0.45)",
+          forest: "rgba(195, 255, 130, 0.72)",
+          cavern: "rgba(130, 245, 255, 0.68)",
+          palace: "rgba(255, 236, 155, 0.62)",
+          labyrinth: "rgba(255, 178, 214, 0.68)"
+        };
+        const fill = colorMap[theme] || colorMap.village;
+        for (let i = 0; i < 14; i++) {
+          const s = state.ambientSeeds[i];
+          const mx = OFFSET_X + ((s.x + state.time * s.speed * 0.45) % (COLS * TILE));
+          const my = OFFSET_Y + ((s.y + Math.sin(state.time * 1.8 + s.phase) * 14 + ROWS * TILE) % (ROWS * TILE));
+          const twinkle = 0.4 + 0.6 * Math.abs(Math.sin(state.time * 3 + s.phase));
+          ctx.globalAlpha = twinkle;
+          ctx.fillStyle = fill;
+          ctx.fillRect(Math.round(mx), Math.round(my), theme === "labyrinth" ? 2 : 1.5, theme === "labyrinth" ? 2 : 1.5);
+        }
+        ctx.restore();
+      }
+
+      function spawnParticles(wx, wy, count, colors, speed = 44, life = 0.6) {
+        for (let i = 0; i < count; i++) {
+          const ang = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+          const sp = speed * (0.45 + Math.random() * 0.7);
+          state.particles.push({
+            x: wx, y: wy,
+            vx: Math.cos(ang) * sp,
+            vy: Math.sin(ang) * sp - 18,
+            size: Math.random() > 0.45 ? 2 : 3,
+            color: colors[i % colors.length],
+            life: life * (0.7 + Math.random() * 0.45),
+            maxLife: life
+          });
+        }
+      }
+
+      function spawnFloatingText(wx, wy, text, color = "#fff4a8") {
+        state.floatingTexts.push({ x: wx, y: wy, text, color, life: 1.15, maxLife: 1.15 });
+      }
+
+      function updateParticles(dt) {
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const p = state.particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 44 * dt;
+          p.life -= dt;
+          if (p.life <= 0) state.particles.splice(i, 1);
+        }
+        for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+          const ft = state.floatingTexts[i];
+          ft.y -= 18 * dt;
+          ft.life -= dt;
+          if (ft.life <= 0) state.floatingTexts.splice(i, 1);
+        }
+      }
+
+      function drawParticles() {
+        for (const p of state.particles) {
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          px(p.x, p.y, p.size, p.size, p.color);
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function drawFloatingTexts() {
+        ctx.save();
+        ctx.font = "bold 9px monospace";
+        ctx.textAlign = "center";
+        for (const ft of state.floatingTexts) {
+          const alpha = Math.max(0, ft.life / ft.maxLife);
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = "#0e121f";
+          ctx.fillText(ft.text, Math.round(ft.x) + 1, Math.round(ft.y) + 1);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, Math.round(ft.x), Math.round(ft.y));
+        }
+        ctx.restore();
+      }
+
+      /* =====================================================================
+         13. MINI-FILMS ANIMÉS STYLE PIXAR (640×420)
+         ===================================================================== */
+      function startCutscene(type, caption, duration, onDone) {
+        state.heldDirs = [];
+        state.pendingTouchDir = null;
+        state.mode = "cutscene";
+        state.cutscene = {
+          active: true,
+          ended: false,
+          type,
+          t: 0,
+          duration: duration || 3.6,
+          onDone
+        };
+        dom.cutsceneCaption.textContent = caption;
+        dom.cutsceneOverlay.classList.remove("hidden");
+      }
+
+      function finishCutscene() {
+        if (!state.cutscene.active || state.cutscene.ended) return;
+        state.cutscene.ended = true;
+        state.cutscene.active = false;
+        dom.cutsceneOverlay.classList.add("hidden");
+        const cb = state.cutscene.onDone;
+        state.cutscene.onDone = null;
+        if (typeof cb === "function") cb();
+      }
+
+      function drawSoftSparkles(c, w, h, t, count, color) {
+        c.save();
+        for (let i = 0; i < count; i++) {
+          const sx = ((i * 97.3 + t * (16 + (i % 5) * 6)) % (w + 40)) - 20;
+          const sy = (Math.sin(t * 1.4 + i * 2.1) * 0.4 + 0.5) * h;
+          const r = 1.6 + (Math.sin(t * 5 + i) * 0.5 + 0.5) * 3.8;
+          const g = c.createRadialGradient(sx, sy, 0, sx, sy, r * 3.2);
+          g.addColorStop(0, color);
+          g.addColorStop(1, "rgba(255,255,255,0)");
+          c.fillStyle = g;
+          c.beginPath();
+          c.arc(sx, sy, r * 3.2, 0, Math.PI * 2);
+          c.fill();
+        }
+        c.restore();
+      }
+
+      function drawCinemaFrame(c, w, h, prog) {
+        const vig = c.createRadialGradient(w / 2, h / 2, w * 0.25, w / 2, h / 2, w * 0.65);
+        vig.addColorStop(0, "rgba(0,0,0,0)");
+        vig.addColorStop(1, "rgba(6,10,20,0.42)");
+        c.fillStyle = vig;
+        c.fillRect(0, 0, w, h);
+        const bar = 18 * Math.min(1, prog * 5);
+        c.fillStyle = "rgba(6,9,18,0.88)";
+        c.fillRect(0, 0, w, bar);
+        c.fillRect(0, h - bar, w, bar);
+      }
+
+      function drawPixarHero(c, x, y, scale, t, opts = {}) {
+        const bob = opts.walk ? Math.abs(Math.sin(t * 8.5)) * 7 : Math.sin(t * 3) * 2;
+        const swing = opts.walk ? Math.sin(t * 8.5) * 10 : 0;
+        c.save();
+        c.translate(x, y - bob);
+        c.scale(scale, scale);
+
+        // Ombre au sol
+        c.fillStyle = "rgba(0,0,0,0.28)";
+        c.beginPath();
+        c.ellipse(0, 56 + bob * 0.6, 26, 8, 0, 0, Math.PI * 2);
+        c.fill();
+
+        // Bottes
+        c.fillStyle = "#5e3619";
+        c.beginPath();
+        c.roundRect(-16, 36 + swing * 0.3, 13, 18, 6);
+        c.roundRect(3, 36 - swing * 0.3, 13, 18, 6);
+        c.fill();
+
+        // Cape rouge flottante
+        c.fillStyle = "#d92f48";
+        c.beginPath();
+        c.moveTo(-20, -2);
+        c.quadraticCurveTo(-36, 24 + Math.sin(t * 7) * 5, -24, 42);
+        c.lineTo(24, 42);
+        c.quadraticCurveTo(32, 24, 20, -2);
+        c.closePath();
+        c.fill();
+
+        // Tunique émeraude
+        const bodyG = c.createLinearGradient(-20, -6, 20, 42);
+        bodyG.addColorStop(0, "#43d168");
+        bodyG.addColorStop(1, "#1c7a36");
+        c.fillStyle = bodyG;
+        c.beginPath();
+        c.roundRect(-20, -2, 40, 42, 14);
+        c.fill();
+
+        // Ceinture dorée
+        c.fillStyle = "#4d2a12";
+        c.fillRect(-20, 22, 40, 6);
+        c.fillStyle = "#ffe066";
+        c.beginPath();
+        c.roundRect(-6, 20, 12, 10, 3);
+        c.fill();
+
+        // Lanterne optionnelle (caverne)
+        if (opts.lantern) {
+          const lx = 34;
+          const ly = 12 + Math.sin(t * 6) * 2;
+          const lg = c.createRadialGradient(lx, ly, 4, lx, ly, 75);
+          lg.addColorStop(0, "rgba(255, 240, 140, 0.78)");
+          lg.addColorStop(0.45, "rgba(255, 195, 75, 0.25)");
+          lg.addColorStop(1, "rgba(255, 195, 75, 0)");
+          c.fillStyle = lg;
+          c.beginPath();
+          c.arc(lx, ly, 75, 0, Math.PI * 2);
+          c.fill();
+          c.fillStyle = "#fff5b8";
+          c.strokeStyle = "#8a5a18";
+          c.lineWidth = 3;
+          c.beginPath();
+          c.roundRect(lx - 7, ly - 9, 14, 18, 4);
+          c.fill();
+          c.stroke();
+        }
+
+        // Visage expressif doux
+        const faceG = c.createRadialGradient(-4, -26, 4, 0, -20, 28);
+        faceG.addColorStop(0, "#ffe4c7");
+        faceG.addColorStop(1, "#e8b489");
+        c.fillStyle = faceG;
+        c.beginPath();
+        c.arc(0, -22, 23, 0, Math.PI * 2);
+        c.fill();
+
+        // Joues rosées
+        c.fillStyle = "rgba(255,120,140,0.34)";
+        c.beginPath();
+        c.ellipse(-12, -14, 5, 3, 0, 0, Math.PI * 2);
+        c.ellipse(12, -14, 5, 3, 0, 0, Math.PI * 2);
+        c.fill();
+
+        // Grands yeux expressifs qui clignent
+        [-8, 8].forEach((ex) => {
+          const blinking = (t % 3.2) > 3.06;
+          c.fillStyle = "#2b1d14";
+          c.beginPath();
+          if (blinking) {
+            c.ellipse(ex, -22, 4.6, 1.1, 0, 0, Math.PI * 2);
+            c.fill();
+          } else {
+            c.ellipse(ex, -22, 4.6, 5.8, 0, 0, Math.PI * 2);
+            c.fill();
+            c.fillStyle = "#ffffff";
+            c.beginPath();
+            c.arc(ex - 1.6, -24.2, 2.0, 0, Math.PI * 2);
+            c.arc(ex + 1.5, -20.5, 0.9, 0, Math.PI * 2);
+            c.fill();
+          }
+        });
+
+        // Sourire chaleureux
+        c.strokeStyle = "#8a4236";
+        c.lineWidth = 2.4;
+        c.beginPath();
+        c.arc(0, -14, 6, 0.15 * Math.PI, 0.85 * Math.PI);
+        c.stroke();
+
+        // Chapeau d'aventurier + plume dorée
+        c.fillStyle = "#248f42";
+        c.beginPath();
+        c.ellipse(0, -39, 28, 9, 0, 0, Math.PI * 2);
+        c.fill();
+        c.beginPath();
+        c.moveTo(-20, -40);
+        c.quadraticCurveTo(0, -76, 22, -40);
+        c.closePath();
+        c.fill();
+        c.fillStyle = "#ffe575";
+        c.beginPath();
+        c.ellipse(18, -52, 10, 4.5, -0.5, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+      }
+
+      function drawPixarPrincess(c, x, y, scale, t) {
+        const bob = Math.sin(t * 3.2) * 2.5;
+        c.save();
+        c.translate(x, y - bob);
+        c.scale(scale, scale);
+
+        c.fillStyle = "rgba(0,0,0,0.24)";
+        c.beginPath();
+        c.ellipse(0, 56 + bob * 0.5, 28, 8, 0, 0, Math.PI * 2);
+        c.fill();
+
+        const gownG = c.createLinearGradient(-24, -4, 24, 52);
+        gownG.addColorStop(0, "#ff87b5");
+        gownG.addColorStop(1, "#c42361");
+        c.fillStyle = gownG;
+        c.beginPath();
+        c.moveTo(-16, 0);
+        c.lineTo(16, 0);
+        c.lineTo(32, 52);
+        c.lineTo(-32, 52);
+        c.closePath();
+        c.fill();
+
+        // Ruban doré sur la robe
+        c.fillStyle = "#ffe078";
+        c.fillRect(-16, 12, 32, 5);
+
+        // Cheveux dorés
+        c.fillStyle = "#f2b82e";
+        c.beginPath();
+        c.arc(0, -24, 25, 0, Math.PI * 2);
+        c.fill();
+        c.fillRect(-24, -22, 48, 36);
+
+        // Visage
+        c.fillStyle = "#ffe5cb";
+        c.beginPath();
+        c.arc(0, -22, 20, 0, Math.PI * 2);
+        c.fill();
+
+        [-7.5, 7.5].forEach((ex) => {
+          const blinking = ((t + 1.1) % 3.4) > 3.26;
+          c.fillStyle = "#2b1d14";
+          c.beginPath();
+          if (blinking) {
+            c.ellipse(ex, -23, 4.2, 1.0, 0, 0, Math.PI * 2);
+            c.fill();
+          } else {
+            c.ellipse(ex, -23, 4.2, 5.4, 0, 0, Math.PI * 2);
+            c.fill();
+            c.fillStyle = "#ffffff";
+            c.beginPath();
+            c.arc(ex - 1.4, -25, 1.8, 0, Math.PI * 2);
+            c.fill();
+          }
+        });
+
+        c.strokeStyle = "#9e4056";
+        c.lineWidth = 2.2;
+        c.beginPath();
+        c.arc(0, -14, 5.5, 0.15 * Math.PI, 0.85 * Math.PI);
+        c.stroke();
+
+        // Couronne royale
+        c.fillStyle = "#ffe36b";
+        c.beginPath();
+        c.moveTo(-14, -40);
+        c.lineTo(-10, -56);
+        c.lineTo(0, -45);
+        c.lineTo(10, -56);
+        c.lineTo(14, -40);
+        c.closePath();
+        c.fill();
+        c.fillStyle = "#ff4d79";
+        c.beginPath();
+        c.arc(0, -45, 3.5, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+      }
+
+      function drawPixarOrbitIcon(c, id, x, y, r) {
+        c.save();
+        c.translate(x, y);
+        const g = c.createRadialGradient(0, 0, 2, 0, 0, r * 2.2);
+        g.addColorStop(0, ITEMS[id].color);
+        g.addColorStop(1, "rgba(255,255,255,0)");
+        c.fillStyle = g;
+        c.beginPath();
+        c.arc(0, 0, r * 2.2, 0, Math.PI * 2);
+        c.fill();
+        if (ITEMS[id].kind === "key") {
+          c.strokeStyle = ITEMS[id].color;
+          c.lineWidth = 3.2;
+          c.beginPath();
+          c.arc(-6, 0, 5, 0, Math.PI * 2);
+          c.stroke();
+          c.beginPath();
+          c.moveTo(-1, 0); c.lineTo(11, 0);
+          c.moveTo(6, 0); c.lineTo(6, 5);
+          c.moveTo(10, 0); c.lineTo(10, 4);
+          c.stroke();
+        } else {
+          c.fillStyle = ITEMS[id].color;
+          c.strokeStyle = "#fff9e0";
+          c.lineWidth = 1.6;
+          c.beginPath();
+          c.moveTo(0, -r * 0.9);
+          c.lineTo(r * 0.75, -r * 0.1);
+          c.lineTo(0, r * 0.95);
+          c.lineTo(-r * 0.75, -r * 0.1);
+          c.closePath();
+          c.fill();
+          c.stroke();
+        }
+        c.restore();
+      }
+
+      function drawCutsceneFrame() {
+        const c = pCtx;
+        const w = pixarCanvas.width;
+        const h = pixarCanvas.height;
+        const t = state.cutscene.t;
+        const prog = Math.min(1, t / state.cutscene.duration);
+        const type = state.cutscene.type;
+
+        c.clearRect(0, 0, w, h);
+
+        if (type === "enter_house") {
+          const sky = c.createLinearGradient(0, 0, 0, h);
+          sky.addColorStop(0, "#ffb86c");
+          sky.addColorStop(0.55, "#ff7b7b");
+          sky.addColorStop(1, "#5c3d6e");
+          c.fillStyle = sky;
+          c.fillRect(0, 0, w, h);
+
+          // Soleil couchant radieux
+          const sunG = c.createRadialGradient(140, 120, 12, 140, 120, 140);
+          sunG.addColorStop(0, "#fff8cf");
+          sunG.addColorStop(0.35, "rgba(255, 224, 120, 0.55)");
+          sunG.addColorStop(1, "rgba(255, 180, 100, 0)");
+          c.fillStyle = sunG;
+          c.beginPath(); c.arc(140, 120, 140, 0, Math.PI * 2); c.fill();
+
+          // Collines douces
+          c.fillStyle = "#3b7549";
+          c.beginPath(); c.ellipse(180, 340, 310, 110, 0, 0, Math.PI * 2); c.fill();
+          c.fillStyle = "#2b5e39";
+          c.beginPath(); c.ellipse(490, 355, 300, 120, 0, 0, Math.PI * 2); c.fill();
+
+          // Sentier ocre vers la maison
+          c.fillStyle = "#d9b06a";
+          c.beginPath();
+          c.moveTo(40, h);
+          c.quadraticCurveTo(260, 340, 415, 278);
+          c.lineTo(445, 278);
+          c.quadraticCurveTo(320, 360, 190, h);
+          c.closePath();
+          c.fill();
+
+          // Maison du Cartographe chaleureuse
+          c.fillStyle = "#f7e6c3";
+          c.beginPath(); c.roundRect(350, 175, 180, 115, 8); c.fill();
+          c.fillStyle = "#a83228";
+          c.beginPath(); c.moveTo(332, 182); c.lineTo(440, 112); c.lineTo(548, 182); c.closePath(); c.fill();
+          // Porte et fenêtres lumineuses
+          c.fillStyle = "#6e3b1b";
+          c.beginPath(); c.roundRect(416, 224, 48, 66, [20, 20, 0, 0]); c.fill();
+          c.fillStyle = "#ffe57f";
+          c.beginPath(); c.roundRect(368, 206, 34, 34, 6); c.roundRect(478, 206, 34, 34, 6); c.fill();
+          // Cheminée et fumée
+          c.fillStyle = "#70594f"; c.fillRect(486, 118, 24, 44);
+          for (let i = 0; i < 4; i++) {
+            const p = (t * 0.7 + i * 0.45) % 1.8;
+            c.fillStyle = `rgba(255,248,238,${(0.65 - p * 0.34).toFixed(2)})`;
+            c.beginPath(); c.arc(498 + Math.sin(t * 2 + i) * 14, 108 - p * 46, 12 + p * 8, 0, Math.PI * 2); c.fill();
+          }
+
+          const hx = 100 + prog * 285;
+          const hs = 1.05 - prog * 0.45;
+          c.globalAlpha = prog > 0.86 ? (1 - prog) / 0.14 : 1;
+          drawPixarHero(c, hx, 305 - prog * 28, hs, t, { walk: true });
+          c.globalAlpha = 1;
+
+          // Oiseaux dans le ciel
+          c.strokeStyle = "rgba(65,42,38,0.65)";
+          c.lineWidth = 2;
+          for (let b = 0; b < 3; b++) {
+            const bx = ((t * 58 + b * 140) % (w + 60)) - 30;
+            const by = 68 + b * 18 + Math.sin(t * 6 + b) * 5;
+            const wing = Math.sin(t * 10 + b) * 5;
+            c.beginPath();
+            c.moveTo(bx - 7, by + wing);
+            c.quadraticCurveTo(bx - 3, by - 4, bx, by);
+            c.quadraticCurveTo(bx + 3, by - 4, bx + 7, by + wing);
+            c.stroke();
+          }
+          drawSoftSparkles(c, w, h, t, 22, "rgba(255,244,178,0.88)");
+          drawCinemaFrame(c, w, h, prog);
+        } else if (type === "enter_forest") {
+          const bg = c.createLinearGradient(0, 0, 0, h);
+          bg.addColorStop(0, "#1c4d35");
+          bg.addColorStop(0.6, "#2c7344");
+          bg.addColorStop(1, "#163b22");
+          c.fillStyle = bg;
+          c.fillRect(0, 0, w, h);
+
+          // Rayons de soleil filtrants
+          for (let i = 0; i < 4; i++) {
+            const rx = 120 + i * 135;
+            const rg = c.createLinearGradient(rx, 0, rx + 80, h);
+            rg.addColorStop(0, "rgba(235,255,170,0.22)");
+            rg.addColorStop(1, "rgba(235,255,170,0)");
+            c.fillStyle = rg;
+            c.beginPath();
+            c.moveTo(rx, 0); c.lineTo(rx + 68, 0); c.lineTo(rx + 180, h); c.lineTo(rx + 75, h); c.closePath(); c.fill();
+          }
+
+          // Troncs d'arbres majestueux
+          [60, 175, 455, 575].forEach((tx, i) => {
+            c.fillStyle = i % 2 === 0 ? "#3d2616" : "#4d311d";
+            c.fillRect(tx - 24, 0, 48, 345);
+          });
+          c.fillStyle = "#1d592a";
+          c.beginPath(); c.ellipse(w / 2, 18, 420, 72, 0, 0, Math.PI * 2); c.fill();
+          c.fillStyle = "#2b6b35";
+          c.fillRect(0, 325, w, 100);
+          c.fillStyle = "#c99f5e";
+          c.fillRect(0, 348, w, 36);
+
+          // Champignons lumineux
+          [130, 310, 495].forEach((mx, i) => {
+            c.fillStyle = "#f2e2c4"; c.fillRect(mx - 3, 336, 6, 12);
+            c.fillStyle = i % 2 === 0 ? "#4de8d0" : "#ff8da8";
+            c.beginPath(); c.arc(mx, 336, 10, Math.PI, 0); c.fill();
+          });
+
+          drawPixarHero(c, 160 + prog * 280, 315, 0.98, t, { walk: true });
+          const bfx = 240 + prog * 270 + Math.sin(t * 5) * 18;
+          const bfy = 245 + Math.cos(t * 4) * 16;
+          c.fillStyle = "#fff5a8";
+          c.beginPath();
+          c.ellipse(bfx - 5, bfy, 6, 3 + Math.sin(t * 22) * 2, -0.4, 0, Math.PI * 2);
+          c.ellipse(bfx + 5, bfy, 6, 3 + Math.sin(t * 22) * 2, 0.4, 0, Math.PI * 2);
+          c.fill();
+          drawSoftSparkles(c, w, h, t, 28, "rgba(232,255,150,0.92)");
+          drawCinemaFrame(c, w, h, prog);
+        } else if (type === "enter_cavern") {
+          const bg = c.createLinearGradient(0, 0, 0, h);
+          bg.addColorStop(0, "#0b122b");
+          bg.addColorStop(0.55, "#152b54");
+          bg.addColorStop(1, "#0d1c36");
+          c.fillStyle = bg;
+          c.fillRect(0, 0, w, h);
+
+          // Cristaux géants scintillants
+          [[95, 290, 48, "#52f0ff"], [520, 275, 58, "#8c72ff"], [365, 260, 40, "#47e3c6"]].forEach(([cx, cy, ch, col]) => {
+            const cg = c.createRadialGradient(cx, cy - ch / 2, 8, cx, cy - ch / 2, 110);
+            cg.addColorStop(0, col);
+            cg.addColorStop(1, "rgba(0,0,0,0)");
+            c.globalAlpha = 0.25 + 0.1 * Math.sin(t * 4 + cx);
+            c.fillStyle = cg; c.beginPath(); c.arc(cx, cy - ch / 2, 110, 0, Math.PI * 2); c.fill();
+            c.globalAlpha = 1;
+            c.fillStyle = col;
+            c.beginPath(); c.moveTo(cx - 22, cy + 40); c.lineTo(cx, cy - ch); c.lineTo(cx + 22, cy + 40); c.closePath(); c.fill();
+          });
+
+          c.fillStyle = "#1a223b";
+          c.beginPath(); c.ellipse(w / 2, 380, 420, 95, 0, 0, Math.PI * 2); c.fill();
+
+          // Stalactites suspendues
+          c.fillStyle = "#10172e";
+          for (let i = 0; i < 9; i++) {
+            const sx = 35 + i * 74;
+            const sh = 38 + (i % 3) * 26;
+            c.beginPath(); c.moveTo(sx - 18, 0); c.lineTo(sx, sh); c.lineTo(sx + 18, 0); c.closePath(); c.fill();
+          }
+
+          c.save();
+          c.globalAlpha = 0.22;
+          c.fillStyle = "#6ce8ff";
+          c.beginPath(); c.ellipse(180 + prog * 230, 355, 65, 12, 0, 0, Math.PI * 2); c.fill();
+          c.restore();
+
+          drawPixarHero(c, 180 + prog * 230, 298, 1.02, t, { walk: true, lantern: true });
+          drawSoftSparkles(c, w, h, t, 30, "rgba(155,245,255,0.94)");
+          drawCinemaFrame(c, w, h, prog);
+        } else if (type === "enter_palace") {
+          const sky = c.createLinearGradient(0, 0, 0, h);
+          sky.addColorStop(0, "#33245e");
+          sky.addColorStop(0.55, "#b36998");
+          sky.addColorStop(1, "#ffbe7b");
+          c.fillStyle = sky;
+          c.fillRect(0, 0, w, h);
+
+          // Remparts latéraux et créneaux
+          c.fillStyle = "#e3d9cc";
+          c.fillRect(140, 196, 360, 124);
+          c.fillStyle = "#f2eadf";
+          c.fillRect(205, 152, 230, 168);
+          c.fillRect(150, 122, 64, 198);
+          c.fillRect(426, 122, 64, 198);
+          c.fillRect(280, 86, 80, 74);
+
+          // Créneaux en haut du donjon et des remparts
+          c.fillStyle = "#faf5ec";
+          for (let cx = 208; cx < 428; cx += 24) c.fillRect(cx, 144, 14, 10);
+          for (let cx = 142; cx < 492; cx += 22) c.fillRect(cx, 188, 12, 10);
+
+          // Toits coniques bleu royal avec reflets
+          c.fillStyle = "#3f5fa8";
+          [[182, 60, 40, 66], [458, 60, 40, 66], [320, 22, 46, 68]].forEach(([tx, ty, tw, th]) => {
+            c.beginPath(); c.moveTo(tx - tw, ty + th); c.lineTo(tx, ty); c.lineTo(tx + tw, ty + th); c.closePath(); c.fill();
+            c.fillStyle = "#5c82d6";
+            c.beginPath(); c.moveTo(tx - tw * 0.4, ty + th); c.lineTo(tx, ty); c.lineTo(tx + tw * 0.1, ty + th); c.closePath(); c.fill();
+            c.fillStyle = "#3f5fa8";
+          });
+
+          // Parvis et grand tapis rouge menant à la porte du château
+          c.fillStyle = "#3f5980"; c.fillRect(0, 315, w, 120);
+          c.fillStyle = "#cf3248";
+          c.beginPath(); c.moveTo(286, 315); c.lineTo(354, 315); c.lineTo(440, h); c.lineTo(200, h); c.closePath(); c.fill();
+          c.strokeStyle = "#ffd454";
+          c.lineWidth = 3;
+          c.beginPath(); c.moveTo(289, 315); c.lineTo(206, h); c.moveTo(351, 315); c.lineTo(434, h); c.stroke();
+
+          // Grande porte royale double en bois cintré
+          c.fillStyle = "#b88f28";
+          c.beginPath(); c.roundRect(277, 238, 86, 82, [42, 42, 0, 0]); c.fill();
+          c.fillStyle = "#6e3819";
+          c.beginPath(); c.roundRect(284, 245, 72, 75, [36, 36, 0, 0]); c.fill();
+          c.fillStyle = "#8a4822";
+          c.beginPath(); c.roundRect(287, 248, 31, 70, [32, 4, 0, 0]); c.roundRect(322, 248, 31, 70, [4, 32, 0, 0]); c.fill();
+          c.fillStyle = "#361909"; c.fillRect(318, 246, 4, 74);
+          // Anneaux dorés et lueur chaleureuse sous la porte
+          c.fillStyle = "#ffd454";
+          c.beginPath(); c.arc(310, 286, 4, 0, Math.PI * 2); c.arc(330, 286, 4, 0, Math.PI * 2); c.fill();
+          c.fillStyle = "rgba(255, 224, 120, 0.45)";
+          c.fillRect(286, 314, 68, 6);
+
+          // Portes latérales cintrées des tours
+          [170, 446].forEach((dx) => {
+            c.fillStyle = "#a8832c";
+            c.beginPath(); c.roundRect(dx - 2, 266, 28, 54, [14, 14, 0, 0]); c.fill();
+            c.fillStyle = "#6b3719";
+            c.beginPath(); c.roundRect(dx, 269, 24, 51, [12, 12, 0, 0]); c.fill();
+          });
+
+          // Torches allumées de part et d'autre de la grande porte
+          [266, 374].forEach((fx) => {
+            const fl = Math.sin(t * 14 + fx) * 3;
+            const fg = c.createRadialGradient(fx, 266, 2, fx, 266, 30);
+            fg.addColorStop(0, "rgba(255, 232, 130, 0.8)");
+            fg.addColorStop(1, "rgba(255, 160, 40, 0)");
+            c.fillStyle = fg; c.beginPath(); c.arc(fx, 266, 30, 0, Math.PI * 2); c.fill();
+            c.fillStyle = "#5c3b14"; c.fillRect(fx - 3, 268, 6, 14);
+            c.fillStyle = "#ffae2b";
+            c.beginPath(); c.arc(fx, 265 + fl * 0.4, 6, 0, Math.PI * 2); c.fill();
+          });
+
+          // Fonction locale pour dessiner les fenêtres cintrées illuminées du château
+          const drawArchWindow = (wx, wy, ww, wh) => {
+            const wg = c.createRadialGradient(wx + ww / 2, wy + wh / 2, 2, wx + ww / 2, wy + wh / 2, ww * 1.4);
+            wg.addColorStop(0, "rgba(255, 234, 145, 0.52)");
+            wg.addColorStop(1, "rgba(255, 224, 120, 0)");
+            c.fillStyle = wg; c.beginPath(); c.arc(wx + ww / 2, wy + wh / 2, ww * 1.4, 0, Math.PI * 2); c.fill();
+            c.fillStyle = "#a8832c";
+            c.beginPath(); c.roundRect(wx - 2, wy - 2, ww + 4, wh + 4, [ww / 2, ww / 2, 3, 3]); c.fill();
+            c.fillStyle = "#ffe580";
+            c.beginPath(); c.roundRect(wx, wy, ww, wh, [ww / 2, ww / 2, 2, 2]); c.fill();
+            c.strokeStyle = "#7a5317";
+            c.lineWidth = 2;
+            c.beginPath();
+            c.moveTo(wx + ww / 2, wy); c.lineTo(wx + ww / 2, wy + wh);
+            c.moveTo(wx, wy + wh * 0.55); c.lineTo(wx + ww, wy + wh * 0.55);
+            c.stroke();
+          };
+
+          // Fenêtres des tours, du donjon et de la flèche
+          drawArchWindow(172, 146, 20, 32);
+          drawArchWindow(172, 204, 20, 30);
+          drawArchWindow(448, 146, 20, 32);
+          drawArchWindow(448, 204, 20, 30);
+          drawArchWindow(228, 174, 22, 32);
+          drawArchWindow(390, 174, 22, 32);
+          drawArchWindow(226, 238, 24, 34);
+          drawArchWindow(390, 238, 24, 34);
+          drawArchWindow(309, 108, 22, 34);
+
+          // Rosace vitrail au-dessus de la porte royale
+          c.fillStyle = "#ffdf78"; c.beginPath(); c.arc(w / 2, 198, 21, 0, Math.PI * 2); c.fill();
+          c.fillStyle = "#ff7aa8"; c.beginPath(); c.arc(w / 2, 198, 12, 0, Math.PI * 2); c.fill();
+
+          // Bannières flottantes
+          const wave = Math.sin(t * 6) * 8;
+          [182, 458, 320].forEach((bx, i) => {
+            const by = i === 2 ? 22 : 60;
+            c.fillStyle = "#e8445a";
+            c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + 26, by + 6 + wave * 0.5); c.lineTo(bx, by + 16); c.closePath(); c.fill();
+          });
+
+          drawPixarHero(c, w / 2, 345 - prog * 55, 1.0 - prog * 0.35, t, { walk: true });
+          drawSoftSparkles(c, w, h, t, 28, "rgba(255,234,150,0.92)");
+          drawCinemaFrame(c, w, h, prog);
+        } else if (type === "enter_labyrinth") {
+          const sky = c.createLinearGradient(0, 0, 0, h);
+          sky.addColorStop(0, "#121738");
+          sky.addColorStop(0.6, "#284066");
+          sky.addColorStop(1, "#1b4d38");
+          c.fillStyle = sky;
+          c.fillRect(0, 0, w, h);
+
+          // Arche mystique du labyrinthe
+          c.fillStyle = "#1d5c33";
+          c.fillRect(0, 120, 165, 260);
+          c.fillRect(475, 120, 165, 260);
+          c.strokeStyle = "#ffd454";
+          c.lineWidth = 5;
+          c.beginPath(); c.arc(w / 2, 240, 145, Math.PI, 0); c.stroke();
+
+          // Toutes les clés & cadeaux en orbite magique
+          const allOrbit = [...KEY_ORDER, ...TREASURE_ORDER];
+          allOrbit.forEach((id, i) => {
+            const ang = t * 2.2 + (i * Math.PI * 2) / allOrbit.length;
+            const ox = w / 2 + Math.cos(ang) * (145 - prog * 34);
+            const oy = 212 + Math.sin(ang) * 76;
+            drawPixarOrbitIcon(c, id, ox, oy, 11);
+          });
+
+          drawPixarHero(c, w / 2, 310, 1.0, t, { walk: false });
+          drawSoftSparkles(c, w, h, t, 32, "rgba(255,240,165,0.95)");
+          drawCinemaFrame(c, w, h, prog);
+        } else if (type === "rescue_princess") {
+          const sky = c.createLinearGradient(0, 0, 0, h);
+          sky.addColorStop(0, "#ff99c2");
+          sky.addColorStop(0.5, "#ffdca2");
+          sky.addColorStop(1, "#62c282");
+          c.fillStyle = sky;
+          c.fillRect(0, 0, w, h);
+
+          // Feux d'artifice pastel
+          for (let f = 0; f < 4; f++) {
+            const fx = 110 + f * 140;
+            const fy = 82 + (f % 2) * 32;
+            const burst = (t * 0.9 + f * 0.4) % 1.4;
+            const rad = burst * 54;
+            c.globalAlpha = Math.max(0, 1 - burst / 1.4);
+            c.fillStyle = ["#fff69e", "#ff6b9d", "#7df2ff", "#c5ff9e"][f];
+            for (let k = 0; k < 10; k++) {
+              const a = (k * Math.PI * 2) / 10;
+              c.beginPath(); c.arc(fx + Math.cos(a) * rad, fy + Math.sin(a) * rad, 3.6, 0, Math.PI * 2); c.fill();
+            }
+          }
+          c.globalAlpha = 1;
+
+          // Jardin fleuri
+          c.fillStyle = "#3ba35c";
+          c.fillRect(0, 325, w, 100);
+          for (let rx = 28; rx < w; rx += 54) {
+            c.fillStyle = "#ff5c8a";
+            c.beginPath(); c.arc(rx, 352 + Math.sin(rx) * 8, 7, 0, Math.PI * 2); c.fill();
+            c.fillStyle = "#ffe578";
+            c.beginPath(); c.arc(rx + 22, 366, 5, 0, Math.PI * 2); c.fill();
+          }
+
+          drawPixarHero(c, 265, 296, 1.02, t, { walk: false });
+          drawPixarPrincess(c, 378, 296, 1.02, t);
+          // Grand cœur flottant entre les deux
+          const hy = 212 - Math.abs(Math.sin(t * 3.5)) * 14;
+          c.fillStyle = "#ff4d79";
+          c.beginPath();
+          c.arc(312, hy, 11, 0, Math.PI * 2);
+          c.arc(328, hy, 11, 0, Math.PI * 2);
+          c.moveTo(302, hy + 4); c.lineTo(320, hy + 26); c.lineTo(338, hy + 4);
+          c.fill();
+
+          drawSoftSparkles(c, w, h, t, 38, "rgba(255,238,165,0.95)");
+          drawCinemaFrame(c, w, h, prog);
+        }
+      }
+
+      /* =====================================================================
+         14. PORTES DU LABYRINTHE & COFFRES : ÉNIGMES DE CALCUL MENTAL
+         ===================================================================== */
+      function openMathDoor(doorChar, doorC, doorR) {
+        const door = MATH_DOORS[doorChar];
+        if (!door) return;
+        state.heldDirs = [];
+        state.pendingTouchDir = null;
+        state.mode = "math";
+        state.math = {
+          kind: "door",
+          doorChar,
+          doorC,
+          doorR,
+          pendingStep: null,
+          pendingLevel: null,
+          queue: door.riddles,
+          index: 0,
+          locked: false,
+          currentShuffled: []
+        };
+        dom.mathBadge.textContent = `${door.name} ${door.coordLabel} • ${door.keyName}`;
+        dom.mathOverlay.classList.remove("hidden");
+        renderMathRiddle();
+      }
+
+      // Ouvre un défi de calcul mental pour déverrouiller un coffre au trésor
+      function openMathChest(step, lvl) {
+        state.heldDirs = [];
+        state.pendingTouchDir = null;
+        state.mode = "math";
+        state.math = {
+          kind: "chest",
+          doorChar: null,
+          doorC: step.target.c,
+          doorR: step.target.r,
+          pendingStep: step,
+          pendingLevel: lvl,
+          queue: step.mathRiddles,
+          index: 0,
+          locked: false,
+          currentShuffled: []
+        };
+        const title = step.mathTitle || "Coffre scellé";
+        dom.mathBadge.textContent = `${title} ${toCoordLabel(step.target.c, step.target.r)} • Défi mental`;
+        dom.mathOverlay.classList.remove("hidden");
+        setDialog("Résous le calcul mental pour ouvrir ce coffre !", "CALCUL");
+        renderMathRiddle();
+      }
+
+      function closeMathDoorBack() {
+        if (state.mode !== "math" || state.math.locked) return;
+        const wasChest = state.math.kind === "chest";
+        dom.mathOverlay.classList.add("hidden");
+        state.mode = "playing";
+        updateHUD();
+        if (wasChest) {
+          setDialog("Défi en pause ! Appuie sur A sur le coffre pour reprendre le calcul mental.", "COFFRE");
+        }
+      }
+
+      function renderMathRiddle() {
+        const r = state.math.queue[state.math.index];
+        state.math.locked = false;
+        state.math.currentShuffled = shuffleArray(r.choices);
+        const label = state.math.kind === "chest" ? "Calcul" : "Énigme";
+        dom.mathStep.textContent = `${label} ${state.math.index + 1}/${state.math.queue.length}`;
+        dom.mathEquation.textContent = r.eq;
+        dom.mathFeedback.className = "math-feedback";
+        dom.mathFeedback.textContent = "Choisis la bonne réponse (clic ou touches 1 à 4) !";
+        dom.mathChoices.innerHTML = "";
+        state.math.currentShuffled.forEach((val) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "math-choice-btn";
+          btn.textContent = String(val);
+          btn.addEventListener("click", () => handleMathAnswer(val, btn));
+          dom.mathChoices.appendChild(btn);
+        });
+      }
+
+      function handleMathAnswer(val, btnEl) {
+        if (state.mode !== "math" || state.math.locked) return;
+        audio.unlock();
+        const r = state.math.queue[state.math.index];
+        if (val === r.answer) {
+          state.math.locked = true;
+          btnEl.classList.add("correct");
+          audio.playSuccess();
+          state.score += 100;
+          updateHUD();
+          dom.mathFeedback.className = "math-feedback ok";
+          dom.mathFeedback.textContent = "Bravo ! Exactement ! +100 points.";
+          window.setTimeout(() => {
+            if (state.mode !== "math") return;
+            if (state.math.index < state.math.queue.length - 1) {
+              state.math.index++;
+              renderMathRiddle();
+            } else if (state.math.kind === "chest") {
+              const targetStep = state.math.pendingStep;
+              const targetLvl = state.math.pendingLevel;
+              state.math.locked = false;
+              state.math.pendingStep = null;
+              state.math.pendingLevel = null;
+              dom.mathOverlay.classList.add("hidden");
+              spawnParticles(
+                OFFSET_X + targetStep.target.c * TILE + 12,
+                OFFSET_Y + targetStep.target.r * TILE + 12,
+                22,
+                ["#fff8b8", "#ffd454", "#ff9e42", "#ffffff"],
+                54,
+                0.8
+              );
+              completeCurrentStep(targetStep, targetLvl);
+            } else {
+              const dc = state.math.doorC;
+              const dr = state.math.doorR;
+              state.unlockedDoors[state.math.doorChar] = true;
+              state.math.locked = false;
+              dom.mathOverlay.classList.add("hidden");
+              state.mode = "playing";
+              audio.playDoorOpen();
+
+              // Avance le héros sur la case de la porte nouvellement ouverte
+              // pour que les indications suivantes ("Depuis C5 / F2 / H6") soient exactes !
+              state.player.c = dc;
+              state.player.r = dr;
+              state.player.x = OFFSET_X + dc * TILE;
+              state.player.y = OFFSET_Y + dr * TILE;
+              state.player.moving = false;
+              updateHUD();
+
+              spawnParticles(
+                OFFSET_X + dc * TILE + 12,
+                OFFSET_Y + dr * TILE + 12,
+                22,
+                ["#ffe680", "#ffffff", "#ff9e5c"],
+                52,
+                0.75
+              );
+              spawnFloatingText(
+                OFFSET_X + dc * TILE + 12,
+                OFFSET_Y + dr * TILE,
+                "OUVERTE !",
+                "#7df09c"
+              );
+              const nextInfo = getActiveTargetInfo();
+              setDialog(`Clic ! Porte débarrée (${toCoordLabel(dc, dr)}) ! ${nextInfo.route}`, "PORTE");
+            }
+          }, 720);
+        } else {
+          btnEl.classList.add("wrong");
+          audio.playError();
+          state.errors++;
+          state.stepErrors++;
+          state.hearts = Math.max(0, state.hearts - 1);
+          let refillMsg = "";
+          if (state.hearts === 0) {
+            state.hearts = MAX_HEARTS;
+            refillMsg = " Tes cœurs sont rechargés, continue !";
+          }
+          renderHearts();
+          dom.mathFeedback.className = "math-feedback err";
+          dom.mathFeedback.textContent = `Pas tout à fait ! ${r.hint}${refillMsg}`;
+        }
+      }
+
+      /* =====================================================================
+         15. LOGIQUE DU JEU, TRANSITIONS & PROGRESSION
+         ===================================================================== */
+      function fadeTo(callback) {
+        if (state.fadePhase !== "none") return;
+        state.mode = "transition";
+        state.fadePhase = "out";
+        state.fadeCallback = callback;
+        audio.playTransition();
+      }
+
+      function loadLevel(idx) {
+        state.levelIdx = idx;
+        state.stepIdx = 0;
+        state.stepErrors = 0;
+        state.openedChests = [];
+        state.chest.visible = false;
+        state.chest.openProgress = 0;
+        state.hintTimer = 0;
+        state.hintCell = null;
+        state.hintCrosshair = null;
+        state.compassBlinkTimer = 0;
+        state.particles = [];
+        state.floatingTexts = [];
+        state.heldDirs = [];
+        state.pendingTouchDir = null;
+        updateCompassBlinkClasses();
+        hideCoordinateQuiz();
+
+        const lvl = getCurrentLevel();
+        state.player.c = lvl.spawn.c;
+        state.player.r = lvl.spawn.r;
+        state.player.x = OFFSET_X + lvl.spawn.c * TILE;
+        state.player.y = OFFSET_Y + lvl.spawn.r * TILE;
+        state.player.moving = false;
+        state.player.dir = "E";
+
+        audio.setTheme(lvl.theme);
+        state.mode = "playing";
+        updateHUD();
+        setDialog(getCurrentStep().prompt, `NIV ${lvl.id}`);
+      }
+
+      function startGame() {
+        audio.unlock();
+        audio.startMusic("village");
+        dom.titleScreen.classList.add("hidden");
+        dom.victoryScreen.classList.add("hidden");
+        dom.mathOverlay.classList.add("hidden");
+        dom.cutsceneOverlay.classList.add("hidden");
+        state = createInitialState();
+        renderInventoryBar();
+        renderHearts();
+        fadeTo(() => loadLevel(0));
+      }
+
+      function registerGentleError(message, blinkDirs = []) {
+        audio.playError();
+        state.errors++;
+        state.stepErrors++;
+        state.hearts = Math.max(0, state.hearts - 1);
+        let msg = message;
+        if (state.hearts === 0) {
+          state.hearts = MAX_HEARTS;
+          msg += " Ne t'inquiète pas, tes cœurs sont rechargés pour continuer !";
+        }
+        renderHearts();
+        if (blinkDirs.length > 0) blinkCompass(blinkDirs, 3.0);
+        setDialog(msg, "INDICE");
+      }
+
+      function tryMove(dir) {
+        if (state.mode !== "playing" || state.player.moving) return;
+        const deltas = {
+          N: [0, -1],
+          S: [0, 1],
+          E: [1, 0],
+          O: [-1, 0]
+        };
+        const d = deltas[dir];
+        if (!d) return;
+        const lvl = getCurrentLevel();
+        state.player.dir = dir;
+        const nc = state.player.c + d[0];
+        const nr = state.player.r + d[1];
+        const tileCh = getTile(lvl.map, nc, nr);
+
+        // Si le joueur heurte une porte verrouillée du labyrinthe -> énigme de calcul !
+        if (isDoorTile(tileCh) && !isDoorOpen(tileCh)) {
+          audio.playBump();
+          openMathDoor(tileCh, nc, nr);
+          return;
+        }
+
+        if (!isWalkable(lvl.map, nc, nr)) {
+          state.player.bumpTimer = 0.16;
+          state.player.bumpDir = dir;
+          audio.playBump();
+          return;
+        }
+
+        state.player.moving = true;
+        state.player.moveT = 0;
+        state.player.startX = state.player.x;
+        state.player.startY = state.player.y;
+        state.player.destC = nc;
+        state.player.destR = nr;
+        state.player.destX = OFFSET_X + nc * TILE;
+        state.player.destY = OFFSET_Y + nr * TILE;
+        state.player.stepToggle = !state.player.stepToggle;
+        audio.playStep(lvl.theme);
+      }
+
+      function checkStepArrival() {
+        const lvl = getCurrentLevel();
+        updateHUD();
+        // Dans le labyrinthe, marcher directement sur la Princesse (I2) déclenche la fin !
+        if (lvl.isLabyrinth && getTile(lvl.map, state.player.c, state.player.r) === T.PRINCESS) {
+          rescuePrincess();
+        }
+      }
+
+      function rescuePrincess() {
+        if (state.mode !== "playing") return;
+        audio.playSuccess();
+        state.score += 500;
+        grantRewards(500, []);
+        state.mode = "cutscene";
+        startCutscene(
+          "rescue_princess",
+          "Tu offres tous les trésors à la Princesse ! Le royaume est en fête !",
+          5.0,
+          () => showVictoryScreen()
+        );
+      }
+
+      function handleActionPressed() {
+        audio.unlock();
+
+        if (state.mode === "title") {
+          startGame();
+          return;
+        }
+        if (state.mode === "cutscene") {
+          finishCutscene();
+          return;
+        }
+        if (state.mode === "victory") {
+          startGame();
+          return;
+        }
+        if (state.dialog.typing) {
+          finishTypingImmediate();
+          return;
+        }
+        if (state.mode === "stepDone") {
+          advanceAfterStep();
+          return;
+        }
+        if (state.mode !== "playing" || state.player.moving) return;
+
+        const lvl = getCurrentLevel();
+        const pc = state.player.c;
+        const pr = state.player.r;
+
+        // Vérifie la case juste devant le héros (porte verrouillée ou Princesse)
+        const fDeltas = { N: [0, -1], S: [0, 1], E: [1, 0], O: [-1, 0] };
+        const fd = fDeltas[state.player.dir] || [0, 0];
+        const fc = pc + fd[0];
+        const fr = pr + fd[1];
+        const frontTile = getTile(lvl.map, fc, fr);
+        if (isDoorTile(frontTile) && !isDoorOpen(frontTile)) {
+          openMathDoor(frontTile, fc, fr);
+          return;
+        }
+        if (lvl.isLabyrinth && (frontTile === T.PRINCESS || getTile(lvl.map, pc, pr) === T.PRINCESS)) {
+          rescuePrincess();
+          return;
+        }
+
+        const step = getCurrentStep();
+        state.player.digTimer = 0.25;
+        audio.playDig();
+        spawnParticles(OFFSET_X + pc * TILE + 12, OFFSET_Y + pr * TILE + 18, 9, ["#b58446", "#e0ba7b", "#fff1c7"], 34, 0.36);
+
+        const activeInfo = getActiveTargetInfo();
+        if (pc === activeInfo.c && pr === activeInfo.r) {
+          if (lvl.isLabyrinth) {
+            rescuePrincess();
+          } else {
+            onTreasureFound(step);
+          }
+        } else {
+          const dx = activeInfo.c - pc;
+          const dy = activeInfo.r - pr;
+          const parts = [];
+          const blinkDirs = [];
+          if (dx > 0) { parts.push("à l'Est (droite sur l'axe des x)"); blinkDirs.push("E"); }
+          if (dx < 0) { parts.push("à l'Ouest (gauche sur l'axe des x)"); blinkDirs.push("O"); }
+          if (dy < 0) { parts.push("au Nord (plus haut sur l'axe des y)"); blinkDirs.push("N"); }
+          if (dy > 0) { parts.push("au Sud (plus bas sur l'axe des y)"); blinkDirs.push("S"); }
+          registerGentleError(
+            `Pas tout à fait ! Ici tu es en ${toCoordLabel(pc, pr)}. La cible ${activeInfo.label} est plus ${parts.join(" et ")} !`,
+            blinkDirs
+          );
+        }
+      }
+
+      function onTreasureFound(step) {
+        const lvl = getCurrentLevel();
+        state.chest.visible = true;
+        state.chest.c = step.target.c;
+        state.chest.r = step.target.r;
+        state.chest.openProgress = 0;
+        state.chest.popTimer = 0.42;
+        state.compassBlinkTimer = 0;
+        updateCompassBlinkClasses();
+        state.hintTimer = 0;
+
+        spawnParticles(
+          OFFSET_X + step.target.c * TILE + 12,
+          OFFSET_Y + step.target.r * TILE + 12,
+          22,
+          ["#fff8b8", "#ffd454", "#ff9e42", "#ffffff"],
+          54,
+          0.8
+        );
+
+        if (step.mathRiddles && step.mathRiddles.length > 0) {
+          audio.playHint();
+          openMathChest(step, lvl);
+          return;
+        }
+        if (step.verifyChoices && step.verifyChoices.length > 0) {
+          audio.playHint();
+          state.mode = "quiz";
+          const correct = step.verifyCorrect || toCoordLabel(step.target.c, step.target.r);
+          const qText = step.verifyQuestion || `Coffre repéré en ${toCoordLabel(step.target.c, step.target.r)} ! Vérifie ton trajet :`;
+          setDialog(qText, "CALCUL", () => showCoordinateQuiz(correct, step.verifyChoices));
+          return;
+        }
+        completeCurrentStep(step, lvl);
+      }
+
+      function handleQuizAnswer(chosen, correct) {
+        if (state.mode !== "quiz") return;
+        audio.unlock();
+        if (chosen === correct) {
+          hideCoordinateQuiz();
+          state.score += 50;
+          completeCurrentStep(getCurrentStep(), getCurrentLevel());
+        } else {
+          registerGentleError("Pas tout à fait ! Refais le calcul doucement dans ta tête et réessaie !");
+          window.setTimeout(() => {
+            if (state.mode === "quiz") {
+              showCoordinateQuiz(correct, getCurrentStep().verifyChoices);
+            }
+          }, 900);
+        }
+      }
+
+      function completeCurrentStep(step, lvl) {
+        audio.playSuccess();
+        state.chest.openProgress = 1;
+        const basePoints = lvl.id >= 5 ? 150 : 100;
+        const bonus = state.stepErrors === 0 ? 50 : 0;
+        state.score += basePoints + bonus;
+        grantRewards(step.goldReward || 0, step.itemsReward || []);
+        spawnFloatingText(
+          OFFSET_X + step.target.c * TILE + 12,
+          OFFSET_Y + step.target.r * TILE - 2,
+          step.goldReward ? `+${step.goldReward} Or !` : "BRAVO !",
+          "#ffe878"
+        );
+        state.openedChests.push({ c: step.target.c, r: step.target.r });
+        state.mode = "stepDone";
+        updateHUD();
+        setDialog(`${step.successText} (Appuie sur A / Entrée pour continuer)`, "TRÉSOR");
+      }
+
+      function advanceAfterStep() {
+        const lvl = getCurrentLevel();
+        if (state.stepIdx < lvl.steps.length - 1) {
+          state.stepIdx++;
+          state.stepErrors = 0;
+          state.chest.visible = false;
+          state.mode = "playing";
+          audio.playTransition();
+          updateHUD();
+          setDialog(getCurrentStep().prompt, `NIV ${lvl.id}`);
+        } else if (state.levelIdx < LEVELS.length - 1) {
+          const nextIdx = state.levelIdx + 1;
+          if (lvl.cutsceneAfter) {
+            startCutscene(lvl.cutsceneAfter.type, lvl.cutsceneAfter.caption, 3.6, () => {
+              fadeTo(() => loadLevel(nextIdx));
+            });
+          } else {
+            fadeTo(() => loadLevel(nextIdx));
+          }
+        } else {
+          showVictoryScreen();
+        }
+      }
+
+      function triggerHint() {
+        audio.unlock();
+        if (state.mode !== "playing") return;
+        const step = getCurrentStep();
+        const info = getActiveTargetInfo();
+        state.hintsUsed++;
+        audio.playHint();
+        state.hintTimer = 5.0;
+        state.hintCell = step.hintTarget || { c: info.c, r: info.r };
+        state.hintCrosshair = step.hintCoord || { c: info.c, r: info.r };
+        if (step.hintDirs && step.hintDirs.length > 0) blinkCompass(step.hintDirs, 3.8);
+        const hintMsg = getCurrentLevel().isLabyrinth
+          ? `Indice (${info.label}) : ${info.route}`
+          : `Indice : ${step.hintLabel}`;
+        setDialog(hintMsg, "INDICE");
+      }
+
+      function showVictoryScreen() {
+        state.mode = "victory";
+        audio.playFanfare();
+        dom.finalScore.textContent = String(state.score);
+        dom.finalGold.textContent = String(state.gold);
+        dom.finalErrors.textContent = String(state.errors);
+
+        let medalName = "Médaille d'Or";
+        let mainCol = "#ffd454";
+        let rimCol = "#fff7c2";
+        if (state.errors >= 5) {
+          medalName = "Médaille de Bronze";
+          mainCol = "#d98245";
+          rimCol = "#ffd0a6";
+        } else if (state.errors >= 2) {
+          medalName = "Médaille d'Argent";
+          mainCol = "#cbd6e6";
+          rimCol = "#ffffff";
+        }
+
+        dom.medalWrap.innerHTML = `
+          <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true">
+            <path d="M22 6 L30 28 L24 30 L14 8 Z" fill="#c92e46"/>
+            <path d="M42 6 L34 28 L40 30 L50 8 Z" fill="#e8445a"/>
+            <circle cx="32" cy="39" r="20" fill="${mainCol}" stroke="${rimCol}" stroke-width="3.5"/>
+            <polygon points="32,25 36,34 46,35 38,42 40,51 32,46 24,51 26,42 18,35 28,34" fill="${rimCol}"/>
+          </svg>
+          <span class="medal-label">${medalName}</span>`;
+        dom.victoryScreen.classList.remove("hidden");
+        setDialog("Félicitations, grand explorateur ! Veux-tu rejouer l'aventure ?", "VICTOIRE");
+      }
+
+      /* =====================================================================
+         16. BOUCLE PRINCIPALE (UPDATE & RENDER)
+         ===================================================================== */
+      function update(dt) {
+        state.time += dt;
+
+        // Gestion de la transition par fondu au noir
+        if (state.fadePhase === "out") {
+          state.fadeAlpha += dt * 3.4;
+          if (state.fadeAlpha >= 1) {
+            state.fadeAlpha = 1;
+            const cb = state.fadeCallback;
+            state.fadeCallback = null;
+            state.fadePhase = "in";
+            if (typeof cb === "function") cb();
+          }
+        } else if (state.fadePhase === "in") {
+          state.fadeAlpha -= dt * 3.4;
+          if (state.fadeAlpha <= 0) {
+            state.fadeAlpha = 0;
+            state.fadePhase = "none";
+          }
+        }
+
+        // Cinématique Pixar
+        if (state.cutscene.active) {
+          state.cutscene.t += dt;
+          drawCutsceneFrame();
+          if (state.cutscene.t >= state.cutscene.duration) {
+            finishCutscene();
+          }
+          return;
+        }
+
+        if (state.hintTimer > 0) state.hintTimer = Math.max(0, state.hintTimer - dt);
+        if (state.compassBlinkTimer > 0) {
+          state.compassBlinkTimer = Math.max(0, state.compassBlinkTimer - dt);
+          if (state.compassBlinkTimer === 0) updateCompassBlinkClasses();
+        }
+        if (state.player.digTimer > 0) state.player.digTimer = Math.max(0, state.player.digTimer - dt);
+        if (state.player.bumpTimer > 0) state.player.bumpTimer = Math.max(0, state.player.bumpTimer - dt);
+        if (state.chest.popTimer > 0) state.chest.popTimer = Math.max(0, state.chest.popTimer - dt);
+
+        if (state.player.moving) {
+          state.player.moveT += dt / state.player.moveDur;
+          if (state.player.moveT >= 1) {
+            state.player.moveT = 1;
+            state.player.moving = false;
+            state.player.c = state.player.destC;
+            state.player.r = state.player.destR;
+            state.player.x = state.player.destX;
+            state.player.y = state.player.destY;
+            checkStepArrival();
+          } else {
+            const ease = 0.5 - 0.5 * Math.cos(Math.PI * state.player.moveT);
+            state.player.x = state.player.startX + (state.player.destX - state.player.startX) * ease;
+            state.player.y = state.player.startY + (state.player.destY - state.player.startY) * ease;
+          }
+        } else if (state.mode === "playing") {
+          const nextDir = state.pendingTouchDir || (state.heldDirs.length > 0 ? state.heldDirs[state.heldDirs.length - 1] : null);
+          if (nextDir) {
+            state.pendingTouchDir = null;
+            tryMove(nextDir);
+          }
+        }
+
+        updateParticles(dt);
+      }
+
+      function render() {
+        const lvl = getCurrentLevel();
+        ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+        renderMap(lvl);
+        drawWallAmbientShadows(lvl);
+        drawCoordinateGrid(lvl, state.mode !== "title");
+
+        if (state.mode === "title") {
+          drawChest(OFFSET_X + 7 * TILE, OFFSET_Y + 3 * TILE, 1, Math.abs(Math.sin(state.time * 2.5)) * 1.5);
+          drawPlayer({
+            x: OFFSET_X + 5 * TILE,
+            y: OFFSET_Y + 3 * TILE,
+            moving: false,
+            moveT: 0,
+            dir: "S",
+            stepToggle: false,
+            digTimer: 0,
+            bumpTimer: 0
+          });
+          drawBiomeAtmosphere("village");
+          return;
+        }
+
+        // Aucun encadré ni surbrillance sur la case cible : le joueur doit la repérer seul !
+        if (state.hintTimer > 0) {
+          drawHintPath();
+        }
+        if (lvl.showStartMarker) {
+          drawStartFlag(OFFSET_X + lvl.spawn.c * TILE, OFFSET_Y + lvl.spawn.r * TILE);
+        } else if (lvl.theme === "house" || lvl.theme === "cavern" || lvl.theme === "labyrinth") {
+          drawOriginMat(OFFSET_X + lvl.spawn.c * TILE, OFFSET_Y + lvl.spawn.r * TILE);
+        }
+
+        // Coffres déjà ouverts
+        for (const ch of state.openedChests) {
+          drawChest(OFFSET_X + ch.c * TILE, OFFSET_Y + ch.r * TILE, 1, 0);
+        }
+        // Coffre actif
+        if (state.chest.visible && !state.openedChests.some((o) => o.c === state.chest.c && o.r === state.chest.r)) {
+          const pop = state.chest.popTimer > 0 ? Math.sin((state.chest.popTimer / 0.42) * Math.PI) * 7 : 0;
+          drawChest(OFFSET_X + state.chest.c * TILE, OFFSET_Y + state.chest.r * TILE, state.chest.openProgress, pop);
+        }
+        // Réticule d'indice autour du repère
+        if (state.hintTimer > 0 && state.hintCell) {
+          drawHintReticle(state.hintCell.c, state.hintCell.r);
+        }
+
+        drawPlayer(state.player);
+        drawBiomeAtmosphere(lvl.theme);
+        drawParticles();
+        drawFloatingTexts();
+
+        if (state.fadeAlpha > 0) {
+          ctx.fillStyle = `rgba(6, 9, 18, ${state.fadeAlpha.toFixed(3)})`;
+          ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+        }
+      }
+
+      function gameLoop(ts) {
+        if (state.lastFrameTs === 0) state.lastFrameTs = ts;
+        const dt = Math.min(0.05, Math.max(0.001, (ts - state.lastFrameTs) / 1000));
+        state.lastFrameTs = ts;
+        update(dt);
+        if (!state.cutscene.active) {
+          render();
+        }
+        requestAnimationFrame(gameLoop);
+      }
+
+      /* =====================================================================
+         17. ÉVÉNEMENTS CLAVIER, TACTILE (POINTER EVENTS) & GLISSEMENT (SWIPE)
+         ===================================================================== */
+      function keyToDir(key) {
+        const k = key.toLowerCase();
+        if (key === "ArrowUp" || k === "w" || k === "z") return "N";
+        if (key === "ArrowDown" || k === "s") return "S";
+        if (key === "ArrowLeft" || k === "a" || k === "q") return "O";
+        if (key === "ArrowRight" || k === "d") return "E";
+        return null;
+      }
+
+      window.addEventListener("keydown", (e) => {
+        audio.unlock();
+        if (state.mode === "math") {
+          const idx = ["1", "2", "3", "4"].indexOf(e.key);
+          if (idx >= 0 && idx < state.math.currentShuffled.length) {
+            e.preventDefault();
+            const btns = dom.mathChoices.querySelectorAll(".math-choice-btn");
+            if (btns[idx]) handleMathAnswer(state.math.currentShuffled[idx], btns[idx]);
+          } else if (e.key === "Escape") {
+            closeMathDoorBack();
+          }
+          return;
+        }
+
+        const dir = keyToDir(e.key);
+        if (dir) {
+          e.preventDefault();
+          if (!state.heldDirs.includes(dir)) state.heldDirs.push(dir);
+          if (state.mode === "playing" && !state.player.moving) tryMove(dir);
+          return;
+        }
+
+        if (e.key === " " || e.key === "Enter") {
+          e.preventDefault();
+          if (!e.repeat) handleActionPressed();
+          return;
+        }
+        if (e.key.toLowerCase() === "h" && !e.repeat) {
+          e.preventDefault();
+          triggerHint();
+        }
+        if (e.key.toLowerCase() === "m" && !e.repeat) {
+          toggleMusic();
+        }
+      });
+
+      window.addEventListener("keyup", (e) => {
+        const dir = keyToDir(e.key);
+        if (dir) state.heldDirs = state.heldDirs.filter((d) => d !== dir);
+      });
+
+      window.addEventListener("blur", () => {
+        state.heldDirs = [];
+        state.pendingTouchDir = null;
+      });
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) {
+          state.heldDirs = [];
+          state.pendingTouchDir = null;
+        }
+      });
+
+      // Croix directionnelle avec PointerEvents (pas de double-clic mobile)
+      dom.dpadBtns.forEach((btn) => {
+        const dir = btn.dataset.dir;
+        const press = (e) => {
+          e.preventDefault();
+          audio.unlock();
+          btn.classList.add("active");
+          if (!state.heldDirs.includes(dir)) state.heldDirs.push(dir);
+          if (state.mode === "playing" && !state.player.moving) tryMove(dir);
+        };
+        const release = () => {
+          btn.classList.remove("active");
+          state.heldDirs = state.heldDirs.filter((d) => d !== dir);
+        };
+        btn.addEventListener("pointerdown", press);
+        btn.addEventListener("pointerup", release);
+        btn.addEventListener("pointercancel", release);
+        btn.addEventListener("pointerleave", release);
+      });
+
+      // Glissement au doigt directement sur le plateau de jeu
+      dom.canvasContainer.addEventListener("pointerdown", (e) => {
+        if (state.mode !== "playing") return;
+        state.swipeStart = { x: e.clientX, y: e.clientY };
+      });
+      dom.canvasContainer.addEventListener("pointerup", (e) => {
+        if (!state.swipeStart || state.mode !== "playing") {
+          state.swipeStart = null;
+          return;
+        }
+        const dx = e.clientX - state.swipeStart.x;
+        const dy = e.clientY - state.swipeStart.y;
+        state.swipeStart = null;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 22) return;
+        audio.unlock();
+        if (Math.abs(dx) > Math.abs(dy)) {
+          state.pendingTouchDir = dx > 0 ? "E" : "O";
+        } else {
+          state.pendingTouchDir = dy > 0 ? "S" : "N";
+        }
+      });
+      dom.canvasContainer.addEventListener("pointercancel", () => { state.swipeStart = null; });
+
+      // Boutons d'action
+      dom.btnStart.addEventListener("click", startGame);
+      dom.btnReplay.addEventListener("click", startGame);
+      dom.btnAction.addEventListener("click", handleActionPressed);
+      dom.btnHint.addEventListener("click", triggerHint);
+      dom.btnSkipCutscene.addEventListener("click", finishCutscene);
+      dom.btnMathBack.addEventListener("click", closeMathDoorBack);
+
+      dom.dialogBox.addEventListener("click", () => {
+        audio.unlock();
+        if (state.dialog.typing) {
+          finishTypingImmediate();
+        } else if (state.mode === "stepDone") {
+          advanceAfterStep();
+        }
+      });
+
+      function toggleSound() {
+        audio.unlock();
+        audio.sfxEnabled = !audio.sfxEnabled;
+        dom.btnSound.classList.toggle("muted", !audio.sfxEnabled);
+      }
+
+      function toggleMusic() {
+        audio.unlock();
+        audio.musicEnabled = !audio.musicEnabled;
+        dom.btnMusic.classList.toggle("muted", !audio.musicEnabled);
+        if (audio.musicEnabled) audio.startMusic(getCurrentLevel().theme);
+      }
+
+      dom.btnSound.addEventListener("click", toggleSound);
+      dom.btnMusic.addEventListener("click", toggleMusic);
+
+      /* =====================================================================
+         18. DÉMARRAGE SÉCURISÉ
+         ===================================================================== */
+      window.addEventListener("resize", () => {
+        ctx.imageSmoothingEnabled = false;
+      });
+
+      verifyAllLevelsSolvable();
+      renderInventoryBar();
+      renderHearts();
+      updateHUD();
+      setDialog("Appuie sur JOUER (ou Entrée) pour commencer ta quête royale !", "GUIDE");
+      render();
+      window.addEventListener("load", () => {
+        requestAnimationFrame(gameLoop);
+      });
+      // Sécurité si le script s'exécute alors que la page est déjà chargée
+      if (document.readyState === "complete") {
+        requestAnimationFrame(gameLoop);
+      }
+    })();
+  </script>
+</body>
+</html>
